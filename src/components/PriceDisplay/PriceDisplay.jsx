@@ -1040,9 +1040,8 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
                       {activeAddons
                         .filter(
                           (id) =>
-                            !userData?.completedAddons?.includes(id) &&
-                            (activeAddonFilters.length === 0 ||
-                              activeAddonFilters.includes(id)),
+                            activeAddonFilters.length === 0 ||
+                            activeAddonFilters.includes(id),
                         )
                         .map((id, idx, filteredArray) => (
                           <div
@@ -1120,10 +1119,7 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
                   const pData = pricingMap[link];
                   const palette = getCoursePalette(link);
                   const isVisible = activeFilters.includes(link);
-                  const validAddons =
-                    pData.specialEvents?.filter(
-                      (se) => !userData?.completedAddons?.includes(se.id),
-                    ) || [];
+                  const validAddons = pData.specialEvents || [];
 
                   const matchingEvent = availableDates.find(
                     (e) => e.link === link,

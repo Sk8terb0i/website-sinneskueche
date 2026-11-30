@@ -196,12 +196,14 @@ export default function Pottery({ currentLang, setCurrentLang }) {
               style={{ display: "flex", flexDirection: "column", gap: "10px" }}
             >
               <div>
-                First, complete the mandatory general pottery studio intro.
-                Next, attend the dedicated pottery wheel intro session.
+                If you already know how to use a pottery wheel, you can book
+                open wheel slots directly for an additional charge—no wheel
+                intro needed.
               </div>
               <div>
-                Once completed, you can freely book open wheel slots for an
-                additional charge whenever you come by.
+                New to the wheel? First complete the mandatory general pottery
+                studio intro, then attend the dedicated pottery wheel intro
+                session before booking open slots.
               </div>
               <div>
                 <strong>Please note:</strong> The wheel intro strictly covers
@@ -292,12 +294,14 @@ export default function Pottery({ currentLang, setCurrentLang }) {
               style={{ display: "flex", flexDirection: "column", gap: "10px" }}
             >
               <div>
-                Besuche zuerst den obligatorischen Werkstatt-Einführungskurs und
-                absolviere anschliessend die Einführung für die Drehscheibe.
+                Wenn du bereits Erfahrung an der Drehscheibe hast, kannst du
+                direkt gegen Aufpreis eigene Drehscheiben-Slots buchen – ohne
+                Drehscheiben-Einführung.
               </div>
               <div>
-                Sobald du diese abgeschlossen hast, kannst du jederzeit gegen
-                Aufpreis eigene Drehscheiben-Slots buchen.
+                Neu an der Drehscheibe? Besuche zuerst den obligatorischen
+                Werkstatt-Einführungskurs und absolviere anschliessend die
+                Einführung für die Drehscheibe.
               </div>
               <div>
                 <strong>Bitte beachte:</strong> Die Einführung dient

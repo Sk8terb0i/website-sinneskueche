@@ -9,6 +9,7 @@ import {
 import {
   doc,
   getDoc,
+  getDocs,
   updateDoc,
   collection,
   onSnapshot,
@@ -29,6 +30,7 @@ import {
   Pin,
   Mail,
   Flame,
+  Package,
   Printer,
   ChevronDown,
   ChevronUp,
@@ -58,6 +60,7 @@ import RemindersTab from "./RemindersTab";
 import ScheduleTab from "./ScheduleTab";
 import EmailTemplatesTab from "./EmailTemplatesTab";
 import FiringTab from "./FiringTab";
+import InventoryTab from "./InventoryTab";
 import PrinterTab from "./PrinterTab";
 import MessagesTab from "./MessagesTab";
 import CalendarsTab from "./CalendarsTab";
@@ -85,8 +88,11 @@ export default function Admin({ currentLang, setCurrentLang }) {
   const [isCustomizingNav, setIsCustomizingNav] = useState(false);
 
   const [navConfig, setNavConfig] = useState(null);
+  const [draggedTab, setDraggedTab] = useState(null);
+  const [dragOverTarget, setDragOverTarget] = useState(null);
   const [pendingRentalCount, setPendingRentalCount] = useState(0);
   const [pendingMessageCount, setPendingMessageCount] = useState(0);
+  const [shoppingListCount, setShoppingListCount] = useState(0);
 
   const [windowWidth, setWindowWidth] = useState(window.innerWidth);
   const isMobile = windowWidth < 900;
@@ -116,6 +122,7 @@ export default function Admin({ currentLang, setCurrentLang }) {
       defaultView: "Default View",
       setDefault: "Set as Default",
       firing: "Firing Schedule",
+      inventory: "Studio Inventory",
       printer: "3D Printer",
       messages: "Messages",
       paymentOverview: "Payment Overview",
@@ -149,6 +156,7 @@ export default function Admin({ currentLang, setCurrentLang }) {
       defaultView: "Standardansicht",
       setDefault: "Als Standard setzen",
       firing: "Brennplan",
+      inventory: "Atelier Inventar",
       printer: "3D-Drucker",
       messages: "Nachrichten",
       paymentOverview: "Zahlungsübersicht",
@@ -169,7 +177,7 @@ export default function Admin({ currentLang, setCurrentLang }) {
       {
         id: "g1",
         name: { en: "Management", de: "Verwaltung" },
-        items: ["events", "profiles", "payment-overview"],
+        items: ["events", "profiles", "payment-overview", "inventory"],
       },
       {
         id: "g2",
@@ -211,6 +219,7 @@ export default function Admin({ currentLang, setCurrentLang }) {
     promotions: "promotions",
     rental: "rental",
     firing: "firing",
+    inventory: "inventory",
     printer: "printer",
     messages: "messages",
   };
@@ -280,6 +289,11 @@ export default function Admin({ currentLang, setCurrentLang }) {
     firing: {
       icon: <Flame size={18} />,
       label: labels.firing,
+      adminOnly: true,
+    },
+    inventory: {
+      icon: <Package size={18} />,
+      label: labels.inventory,
       adminOnly: true,
     },
     printer: {
@@ -409,13 +423,50 @@ export default function Admin({ currentLang, setCurrentLang }) {
   };
 
   const moveItem = (groupIdx, itemIdx, direction) => {
-    const newConfig = { ...navConfig };
-    const items = [...newConfig.groups[groupIdx].items];
-    const targetIdx = direction === "up" ? itemIdx - 1 : itemIdx + 1;
-    if (targetIdx < 0 || targetIdx >= items.length) return;
-    [items[itemIdx], items[targetIdx]] = [items[targetIdx], items[itemIdx]];
-    newConfig.groups[groupIdx].items = items;
-    setNavConfig(newConfig);
+    setNavConfig((prev) => {
+      const groups = prev.groups.map((g) => ({ ...g, items: [...g.items] }));
+      const items = groups[groupIdx].items;
+      const targetIdx = direction === "up" ? itemIdx - 1 : itemIdx + 1;
+
+      if (targetIdx >= 0 && targetIdx < items.length) {
+        [items[itemIdx], items[targetIdx]] = [items[targetIdx], items[itemIdx]];
+      } else if (direction === "up" && groupIdx > 0) {
+        // Move to end of previous group if at top
+        const [moved] = items.splice(itemIdx, 1);
+        groups[groupIdx - 1].items.push(moved);
+      } else if (direction === "down" && groupIdx < groups.length - 1) {
+        // Move to start of next group if at bottom
+        const [moved] = items.splice(itemIdx, 1);
+        groups[groupIdx + 1].items.unshift(moved);
+      }
+      return { ...prev, groups };
+    });
+  };
+
+  const handleDropTab = (targetGroupIdx, targetItemIdx = null) => {
+    if (!draggedTab) return;
+    const { groupIdx: srcGroupIdx, itemIdx: srcItemIdx } = draggedTab;
+
+    setNavConfig((prev) => {
+      const groups = prev.groups.map((g) => ({ ...g, items: [...g.items] }));
+      const [movedItem] = groups[srcGroupIdx].items.splice(srcItemIdx, 1);
+
+      if (targetItemIdx === null) {
+        groups[targetGroupIdx].items.push(movedItem);
+      } else {
+        let insertIdx = targetItemIdx;
+        // Adjust index when dragging downward within the same group
+        if (srcGroupIdx === targetGroupIdx && srcItemIdx < targetItemIdx) {
+          insertIdx -= 1;
+        }
+        groups[targetGroupIdx].items.splice(insertIdx, 0, movedItem);
+      }
+
+      return { ...prev, groups };
+    });
+
+    setDraggedTab(null);
+    setDragOverTarget(null);
   };
 
   const updateGroupName = (groupIdx, lang, val) => {
@@ -524,6 +575,23 @@ export default function Admin({ currentLang, setCurrentLang }) {
 
     fetchAndExpandCourses();
   }, [adminData]);
+
+  useEffect(() => {
+    if (!user || !adminData) return;
+    const isPotteryOrFull =
+      adminData.role === "admin" ||
+      (adminData.role === "course_admin" &&
+        [...(adminData.allowedCourses || []), ...expandedAllowedCourses].some(
+          (c) => c.toLowerCase().includes("pottery"),
+        ));
+    if (!isPotteryOrFull) return;
+
+    const unsubscribe = onSnapshot(
+      collection(db, "studio_shopping_list"),
+      (snap) => setShoppingListCount(snap.size),
+    );
+    return () => unsubscribe();
+  }, [user, adminData, expandedAllowedCourses]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -662,12 +730,12 @@ export default function Admin({ currentLang, setCurrentLang }) {
 
   const isFullAdmin = adminData.role === "admin";
 
-  // New helper: checks if user is admin OR a course_admin allowed to pottery courses
-  const canSeeFiring =
+  // Helper: checks if user is admin OR a course_admin allowed to pottery courses
+  const canSeePotteryTools =
     isFullAdmin ||
     (adminData.role === "course_admin" &&
-      (adminData.allowedCourses || []).some((course) =>
-        course.includes("pottery"),
+      [...(adminData.allowedCourses || []), ...expandedAllowedCourses].some(
+        (course) => course.toLowerCase().includes("pottery"),
       ));
 
   const visibleGroups =
@@ -677,8 +745,10 @@ export default function Admin({ currentLang, setCurrentLang }) {
         items: group.items.filter((itemKey) => {
           const meta = TAB_META[itemKey];
           if (!meta) return false;
-          // Override visibility for the firing tab specifically
-          if (itemKey === "firing") return canSeeFiring;
+          // Override visibility for firing and studio inventory tabs
+          if (itemKey === "firing" || itemKey === "inventory") {
+            return canSeePotteryTools;
+          }
           return meta.adminOnly ? isFullAdmin : true;
         }),
       }))
@@ -726,7 +796,7 @@ export default function Admin({ currentLang, setCurrentLang }) {
                 background: isCustomizingNav
                   ? "#4e5f28"
                   : "rgba(202, 175, 243, 0.2)",
-                color: isCustomizingNav ? "white" : "#9960a8",
+                color: isCustomizingNav ? "#fffce3" : "#9960a8",
                 border: "none",
                 borderRadius: "100px",
                 padding: "4px 12px",
@@ -874,43 +944,137 @@ export default function Admin({ currentLang, setCurrentLang }) {
                     </div>
                   </div>
                   <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (
+                        !dragOverTarget ||
+                        dragOverTarget.groupIdx !== gIdx ||
+                        dragOverTarget.itemIdx !== null
+                      ) {
+                        setDragOverTarget({ groupIdx: gIdx, itemIdx: null });
+                      }
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleDropTab(gIdx, null);
+                    }}
                     style={{
                       display: "flex",
                       flexDirection: "column",
                       gap: "8px",
-                      border: uniformColor
-                        ? `2px solid ${uniformColor}`
-                        : "none",
-                      padding: uniformColor ? "10px" : "0",
+                      minHeight: "56px",
+                      border:
+                        dragOverTarget?.groupIdx === gIdx &&
+                        dragOverTarget?.itemIdx === null
+                          ? "2px dashed #9960a8"
+                          : uniformColor
+                            ? `2px solid ${uniformColor}`
+                            : "2px dashed transparent",
+                      backgroundColor:
+                        dragOverTarget?.groupIdx === gIdx &&
+                        dragOverTarget?.itemIdx === null
+                          ? "rgba(202, 175, 243, 0.12)"
+                          : "transparent",
+                      padding: uniformColor ? "10px" : "4px",
                       borderRadius: "12px",
+                      transition: "all 0.15s ease",
                     }}
                   >
+                    {group.items.length === 0 && (
+                      <div
+                        style={{
+                          padding: "14px",
+                          textAlign: "center",
+                          fontSize: "12px",
+                          opacity: 0.45,
+                          fontWeight: "600",
+                          border: "1px dashed rgba(28, 7, 0, 0.15)",
+                          borderRadius: "10px",
+                        }}
+                      >
+                        {currentLang === "de"
+                          ? "Tab hierher ziehen"
+                          : "Drop tab here"}
+                      </div>
+                    )}
                     {group.items.map((item, iIdx) => {
                       const settings = navConfig.tabSettings?.[item] || {};
                       const defaultEn =
                         ALL_LABELS.en[defaultTabKeys[item]] || item;
                       const defaultDe =
                         ALL_LABELS.de[defaultTabKeys[item]] || item;
+                      const isDraggingThis =
+                        draggedTab?.groupIdx === gIdx &&
+                        draggedTab?.itemIdx === iIdx;
+                      const isDragOverThis =
+                        dragOverTarget?.groupIdx === gIdx &&
+                        dragOverTarget?.itemIdx === iIdx;
+
                       return (
                         <div
                           key={item}
+                          draggable
+                          onDragStart={(e) => {
+                            // Prevent accidental drag when selecting text inside inputs
+                            if (e.target.tagName === "INPUT") {
+                              e.preventDefault();
+                              return;
+                            }
+                            e.dataTransfer.effectAllowed = "move";
+                            setDraggedTab({
+                              groupIdx: gIdx,
+                              itemIdx: iIdx,
+                              item,
+                            });
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (
+                              dragOverTarget?.groupIdx !== gIdx ||
+                              dragOverTarget?.itemIdx !== iIdx
+                            ) {
+                              setDragOverTarget({
+                                groupIdx: gIdx,
+                                itemIdx: iIdx,
+                              });
+                            }
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDropTab(gIdx, iIdx);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedTab(null);
+                            setDragOverTarget(null);
+                          }}
                           style={{
                             display: "flex",
                             alignItems: isMobile ? "flex-start" : "center",
                             gap: "10px",
                             padding: "10px",
-                            border: uniformColor
-                              ? "1px solid rgba(0,0,0,0.05)"
-                              : `2px solid ${settings.color || "#caaff3"}`,
+                            backgroundColor: isDragOverThis
+                              ? "rgba(202, 175, 243, 0.22)"
+                              : "rgba(255, 252, 227, 0.55)",
+                            border: isDragOverThis
+                              ? "2px dashed #9960a8"
+                              : uniformColor
+                                ? "1px solid rgba(28, 7, 0, 0.08)"
+                                : `2px solid ${settings.color || "#caaff3"}`,
                             borderRadius: "10px",
+                            opacity: isDraggingThis ? 0.4 : 1,
+                            cursor: "grab",
+                            transition: "all 0.15s ease",
                           }}
                         >
                           <GripVertical
                             size={16}
                             style={{
-                              opacity: 0.3,
+                              opacity: 0.45,
                               marginTop: isMobile ? "10px" : "0",
                               flexShrink: 0,
+                              cursor: "grab",
                             }}
                           />
                           <div
@@ -923,6 +1087,8 @@ export default function Admin({ currentLang, setCurrentLang }) {
                             }}
                           >
                             <input
+                              draggable={false}
+                              onMouseDown={(e) => e.stopPropagation()}
                               placeholder={`EN: ${defaultEn}`}
                               value={settings.name?.en || ""}
                               onChange={(e) =>
@@ -937,6 +1103,8 @@ export default function Admin({ currentLang, setCurrentLang }) {
                               }}
                             />
                             <input
+                              draggable={false}
+                              onMouseDown={(e) => e.stopPropagation()}
                               placeholder={`DE: ${defaultDe}`}
                               value={settings.name?.de || ""}
                               onChange={(e) =>
@@ -976,10 +1144,11 @@ export default function Admin({ currentLang, setCurrentLang }) {
                             />
                             <div style={{ display: "flex", gap: "4px" }}>
                               <button
+                                type="button"
                                 onClick={() => moveItem(gIdx, iIdx, "up")}
                                 style={{
                                   border: "none",
-                                  background: "#f5f5f5",
+                                  background: "rgba(28, 7, 0, 0.07)",
                                   borderRadius: "6px",
                                   cursor: "pointer",
                                   padding: "4px",
@@ -989,10 +1158,11 @@ export default function Admin({ currentLang, setCurrentLang }) {
                                 <ArrowUp size={14} />
                               </button>
                               <button
+                                type="button"
                                 onClick={() => moveItem(gIdx, iIdx, "down")}
                                 style={{
                                   border: "none",
-                                  background: "#f5f5f5",
+                                  background: "rgba(28, 7, 0, 0.07)",
                                   borderRadius: "6px",
                                   cursor: "pointer",
                                   padding: "4px",
@@ -1061,6 +1231,9 @@ export default function Admin({ currentLang, setCurrentLang }) {
                 )}
                 {activeTab === "messages" && (
                   <TabBadge count={pendingMessageCount} />
+                )}
+                {activeTab === "inventory" && (
+                  <TabBadge count={shoppingListCount} />
                 )}
               </div>
               {isMobileMenuOpen ? (
@@ -1184,6 +1357,9 @@ export default function Admin({ currentLang, setCurrentLang }) {
                             {tabKey === "messages" && (
                               <TabBadge count={pendingMessageCount} />
                             )}
+                            {tabKey === "inventory" && (
+                              <TabBadge count={shoppingListCount} />
+                            )}
                           </button>
                         );
                       })}
@@ -1283,6 +1459,9 @@ export default function Admin({ currentLang, setCurrentLang }) {
                           )}
                           {tabKey === "messages" && (
                             <TabBadge count={pendingMessageCount} />
+                          )}
+                          {tabKey === "inventory" && (
+                            <TabBadge count={shoppingListCount} />
                           )}
                         </button>
                       );
@@ -1410,8 +1589,16 @@ export default function Admin({ currentLang, setCurrentLang }) {
             )}
           </>
         )}
-        {activeTab === "firing" && canSeeFiring && (
+        {activeTab === "firing" && canSeePotteryTools && (
           <FiringTab isMobile={isMobile} currentLang={currentLang} />
+        )}
+        {activeTab === "inventory" && canSeePotteryTools && (
+          <InventoryTab
+            isMobile={isMobile}
+            currentLang={currentLang}
+            user={user}
+            adminData={adminData}
+          />
         )}
         {activeTab === "printer" && isFullAdmin && (
           <PrinterTab

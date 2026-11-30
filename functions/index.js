@@ -2891,3 +2891,208 @@ exports.generateCustomPaymentLink = onCall(
     }
   },
 );
+
+// ============================================================================
+// 10. STUDIO INVENTORY SCHEDULES & SHOPPING ABO EMAILS
+// ============================================================================
+
+const computeNextInventoryDate = (frequency, customDays = 7) => {
+  const next = new Date();
+  if (frequency === "weekly") {
+    next.setDate(next.getDate() + 7);
+  } else if (frequency === "biweekly") {
+    next.setDate(next.getDate() + 14);
+  } else if (frequency === "monthly") {
+    next.setMonth(next.getMonth() + 1);
+  } else if (frequency === "quarterly") {
+    next.setMonth(next.getMonth() + 3);
+  } else {
+    const days = Math.max(1, parseInt(customDays || 7, 10));
+    next.setDate(next.getDate() + days);
+  }
+  return admin.firestore.Timestamp.fromDate(next);
+};
+
+const buildShoppingAboEmailHtml = ({ items, lang, firstName, baseUrl }) => {
+  const isDe = lang === "de";
+  const origin = baseUrl || "https://sinneskueche.ch";
+  const directLink = `${origin}/admin-sinneskueche?tab=inventory`;
+
+  const heading = isDe ? "Atelier Einkaufsliste" : "Studio Shopping List";
+  const greeting = isDe
+    ? `Hallo ${escapeHtml(firstName || "Team")},`
+    : `Hi ${escapeHtml(firstName || "Team")},`;
+  const intro = isDe
+    ? "folgende Artikel stehen aktuell im Atelier Inventar auf der Einkaufsliste:"
+    : "the following items are currently on the Studio Inventory shopping list:";
+  const ctaText = isDe
+    ? "Zum Atelier Inventar öffnen"
+    : "Open Studio Inventory";
+  const footerNote = isDe
+    ? "Du erhältst diese Nachricht über dein aktives Shopping Abo."
+    : "You are receiving this email via your active Shopping Abo.";
+
+  const rowsHtml = items
+    .map(
+      (item) => `
+      <li style="list-style: none; margin-bottom: 10px; padding: 12px 16px; background-color: #fdf8e1; border-radius: 10px; border: 1px solid #caaff3; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-weight: bold; color: #1c0700;">${escapeHtml(item.title)}</span>
+        <span style="background-color: #9960a8; color: #fffce3; padding: 3px 10px; border-radius: 100px; font-size: 13px; font-weight: bold; margin-left: 12px;">
+          ${Number(item.amount || 1)}x
+        </span>
+      </li>`,
+    )
+    .join("");
+
+  return {
+    subject: isDe
+      ? `Atelier Sinnesküche: Einkaufsliste (${items.length} Artikel)`
+      : `Atelier Sinnesküche: Shopping List (${items.length} items)`,
+    html: `
+      <div style="font-family: Arial, sans-serif; color: #1c0700; max-width: 600px; margin: 0 auto; background-color: #fffce3; padding: 30px; border-radius: 14px; border: 1px solid #caaff3;">
+        <h2 style="color: #4e5f28; margin-top: 0;">${heading}</h2>
+        <p>${greeting}</p>
+        <p>${intro}</p>
+        <ul style="padding: 0; margin: 20px 0;">
+          ${rowsHtml}
+        </ul>
+        <div style="margin: 28px 0; text-align: center;">
+          <a href="${directLink}" style="display: inline-block; padding: 14px 28px; background-color: #9960a8; color: #fffce3; text-decoration: none; border-radius: 100px; font-weight: bold; font-size: 14px;">
+            ${ctaText}
+          </a>
+        </div>
+        <p style="font-size: 12px; opacity: 0.65; margin-top: 24px;">${footerNote}</p>
+      </div>
+    `,
+  };
+};
+
+exports.processStudioInventory = onSchedule("0 7 * * *", async () => {
+  const now = new Date();
+
+  // 1. Process scheduled auto-restock items into studio_shopping_list
+  const scheduledSnap = await db
+    .collection("studio_inventory")
+    .where("restockMode", "==", "schedule")
+    .get();
+
+  for (const invDoc of scheduledSnap.docs) {
+    const inv = invDoc.data();
+    const dueDate = inv.nextAutoAddAt?.toDate
+      ? inv.nextAutoAddAt.toDate()
+      : null;
+
+    if (!dueDate || dueDate <= now) {
+      const addQty = Math.max(1, Number(inv.autoAmount || 1));
+      const existingShopSnap = await db
+        .collection("studio_shopping_list")
+        .where("inventoryItemId", "==", invDoc.id)
+        .limit(1)
+        .get();
+
+      if (!existingShopSnap.empty) {
+        await existingShopSnap.docs[0].ref.update({
+          amount: admin.firestore.FieldValue.increment(addQty),
+          title: inv.title,
+        });
+      } else {
+        await db.collection("studio_shopping_list").add({
+          title: inv.title,
+          amount: addQty,
+          section: inv.section || "studio",
+          category: inv.category || "supplies",
+          inventoryItemId: invDoc.id,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
+      await invDoc.ref.update({
+        nextAutoAddAt: computeNextInventoryDate(
+          inv.scheduleFrequency || "monthly",
+          inv.customDays || 7,
+        ),
+      });
+    }
+  }
+
+  // 2. Check if there are items on the shopping list before sending Abo emails
+  const shoppingSnap = await db.collection("studio_shopping_list").get();
+  if (shoppingSnap.empty) return;
+
+  const items = shoppingSnap.docs.map((d) => d.data());
+
+  // 3. Send due Shopping Abo emails
+  const subsSnap = await db
+    .collection("inventory_subscriptions")
+    .where("active", "==", true)
+    .get();
+
+  for (const subDoc of subsSnap.docs) {
+    const sub = subDoc.data();
+    if (!sub.email) continue;
+
+    const nextDue = sub.nextEmailAt?.toDate ? sub.nextEmailAt.toDate() : null;
+    if (!nextDue || nextDue <= now) {
+      const { subject, html } = buildShoppingAboEmailHtml({
+        items,
+        lang: sub.lang || "de",
+        firstName: sub.firstName || "Team",
+        baseUrl: sub.baseUrl || "https://sinneskueche.ch",
+      });
+
+      await db.collection("mail").add({
+        to: sub.email,
+        message: { subject, html },
+      });
+
+      await subDoc.ref.update({
+        nextEmailAt: computeNextInventoryDate(
+          sub.frequency || "weekly",
+          sub.customDays || 7,
+        ),
+        lastSentAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
+  }
+});
+
+exports.sendShoppingAboNow = onCall({ cors: true }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Admin login required.");
+  }
+
+  const userSnap = await db.collection("users").doc(request.auth.uid).get();
+  const userData = userSnap.exists ? userSnap.data() : {};
+  const recipientEmail = userData.email || request.auth.token.email;
+
+  if (!recipientEmail) {
+    throw new HttpsError("failed-precondition", "No profile email found.");
+  }
+
+  const shoppingSnap = await db.collection("studio_shopping_list").get();
+  const items = shoppingSnap.empty
+    ? [
+        {
+          title:
+            request.data?.lang === "de"
+              ? "Keine offenen Artikel (Test-Vorschau)"
+              : "No open items (Test preview)",
+          amount: 1,
+        },
+      ]
+    : shoppingSnap.docs.map((d) => d.data());
+
+  const { subject, html } = buildShoppingAboEmailHtml({
+    items,
+    lang: request.data?.lang || "de",
+    firstName: userData.firstName || "Team",
+    baseUrl: request.data?.baseUrl || "https://sinneskueche.ch",
+  });
+
+  await db.collection("mail").add({
+    to: recipientEmail,
+    message: { subject, html },
+  });
+
+  return { success: true };
+});

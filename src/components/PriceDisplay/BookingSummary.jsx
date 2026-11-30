@@ -123,6 +123,7 @@ export default function BookingSummary({
   const [manuallyExpandedDates, setManuallyExpandedDates] = useState({});
   const [showPackInfo, setShowPackInfo] = useState(false);
   const [activeAddonInfo, setActiveAddonInfo] = useState(null);
+  const [shownAddonPopups, setShownAddonPopups] = useState([]);
   const [expandedPacks, setExpandedPacks] = useState({});
   const [giftPrompt, setGiftPrompt] = useState(null);
 
@@ -354,6 +355,16 @@ export default function BookingSummary({
         });
         return;
       }
+    }
+
+    if (
+      !isSelected &&
+      (addon.isPopupText || addon.showInfoOnSelect) &&
+      (addon.infoEn || addon.infoDe) &&
+      !shownAddonPopups.includes(addon.id)
+    ) {
+      setActiveAddonInfo(addon);
+      setShownAddonPopups((prev) => [...prev, addon.id]);
     }
 
     executeToggleAddon(eventId, attendeeIndex, addon.id, selectedTime);
@@ -1719,7 +1730,8 @@ export default function BookingSummary({
                               !ts.dayOfWeek ||
                               ts.dayOfWeek === "all" ||
                               (Array.isArray(ts.dayOfWeek)
-                                ? ts.dayOfWeek.includes(targetDay)
+                                ? ts.dayOfWeek.includes("all") ||
+                                  ts.dayOfWeek.includes(targetDay)
                                 : ts.dayOfWeek === String(targetDay)),
                           );
                         }
@@ -2038,24 +2050,26 @@ export default function BookingSummary({
                                               }}
                                             />
                                             <span>{displayAddonName}</span>
-                                            {(addon.infoEn || addon.infoDe) && (
-                                              <button
-                                                onClick={(e) => {
-                                                  e.stopPropagation();
-                                                  setActiveAddonInfo(addon);
-                                                }}
-                                                style={{
-                                                  background: "none",
-                                                  border: "none",
-                                                  color: "#9960a8",
-                                                  cursor: "pointer",
-                                                  padding: "0",
-                                                  display: "flex",
-                                                }}
-                                              >
-                                                <Info size={14} />
-                                              </button>
-                                            )}
+                                            {!addon.isPopupText &&
+                                              (addon.infoEn ||
+                                                addon.infoDe) && (
+                                                <button
+                                                  onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setActiveAddonInfo(addon);
+                                                  }}
+                                                  style={{
+                                                    background: "none",
+                                                    border: "none",
+                                                    color: "#9960a8",
+                                                    cursor: "pointer",
+                                                    padding: "0",
+                                                    display: "flex",
+                                                  }}
+                                                >
+                                                  <Info size={14} />
+                                                </button>
+                                              )}
                                           </div>
                                           {addon.freeWithPack &&
                                             !qualifiesForFreeAddon && (
@@ -2088,6 +2102,9 @@ export default function BookingSummary({
                                                 ts.dayOfWeek === "all" ||
                                                 (Array.isArray(ts.dayOfWeek)
                                                   ? ts.dayOfWeek.includes(
+                                                      "all",
+                                                    ) ||
+                                                    ts.dayOfWeek.includes(
                                                       targetDay,
                                                     )
                                                   : ts.dayOfWeek ===
@@ -2300,25 +2317,26 @@ export default function BookingSummary({
                                               }}
                                             >
                                               <span>{displayAddonName}</span>
-                                              {(addon.infoEn ||
-                                                addon.infoDe) && (
-                                                <button
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setActiveAddonInfo(addon);
-                                                  }}
-                                                  style={{
-                                                    background: "none",
-                                                    border: "none",
-                                                    color: "#9960a8",
-                                                    cursor: "pointer",
-                                                    padding: "0",
-                                                    display: "flex",
-                                                  }}
-                                                >
-                                                  <Info size={14} />
-                                                </button>
-                                              )}
+                                              {!addon.isPopupText &&
+                                                (addon.infoEn ||
+                                                  addon.infoDe) && (
+                                                  <button
+                                                    onClick={(e) => {
+                                                      e.stopPropagation();
+                                                      setActiveAddonInfo(addon);
+                                                    }}
+                                                    style={{
+                                                      background: "none",
+                                                      border: "none",
+                                                      color: "#9960a8",
+                                                      cursor: "pointer",
+                                                      padding: "0",
+                                                      display: "flex",
+                                                    }}
+                                                  >
+                                                    <Info size={14} />
+                                                  </button>
+                                                )}
                                             </div>
                                             {addon.freeWithPack &&
                                               !qualifiesForFreeAddon &&

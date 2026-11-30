@@ -40,6 +40,7 @@ export default function PricingTab({
   const [selectedCourse, setSelectedCourse] = useState("");
   const [calendarGroups, setCalendarGroups] = useState({});
   const [isCourseDropdownOpen, setIsCourseDropdownOpen] = useState(false);
+  const [openPrereqDropdown, setOpenPrereqDropdown] = useState(null);
   const courseDropdownRef = useRef(null);
 
   const [newEventEn, setNewEventEn] = useState("");
@@ -48,6 +49,7 @@ export default function PricingTab({
   const [newEventPrice, setNewEventPrice] = useState("");
   const [newEventMandatory, setNewEventMandatory] = useState(false);
   const [newEventFreePack, setNewEventFreePack] = useState(false);
+  const [newEventIsPopupText, setNewEventIsPopupText] = useState(false);
   const [newEventIntroId, setNewEventIntroId] = useState("");
   const [newEventInfoEn, setNewEventInfoEn] = useState("");
   const [newEventInfoDe, setNewEventInfoDe] = useState("");
@@ -82,8 +84,12 @@ export default function PricingTab({
       addons: "Session Add-ons",
       nameEn: "Name (EN)",
       nameDe: "Name (DE)",
-      infoEn: "Info (EN)",
-      infoDe: "Info (DE)",
+      infoTextMode: "Info Text",
+      popupTextMode: "Pop-up Text",
+      infoEn: "Info Text (EN)",
+      infoDe: "Info Text (DE)",
+      popupEn: "Pop-up Text (EN)",
+      popupDe: "Pop-up Text (DE)",
       cap: "Cap",
       addonPrice: "+ CHF",
       newAddonEn: "New Add-on (EN)",
@@ -125,13 +131,17 @@ export default function PricingTab({
       addons: "Session Extras",
       nameEn: "Name (EN)",
       nameDe: "Name (DE)",
-      infoEn: "Info (EN)",
-      infoDe: "Info (DE)",
+      infoTextMode: "Info-Text",
+      popupTextMode: "Pop-up-Text",
+      infoEn: "Info-Text (EN)",
+      infoDe: "Info-Text (DE)",
+      popupEn: "Pop-up-Text (EN)",
+      popupDe: "Pop-up-Text (DE)",
       cap: "Max",
       addonPrice: "+ CHF",
       newAddonEn: "Neues Extra (EN)",
       newAddonDe: "Neues Extra (DE)",
-      mandatoryFirstTimers: "Obligatorisch für Erstkunden",
+      mandatoryFirstTimers: "Obligatorisch für Erstbesucher:innen",
       freeWithPack: "Gratis mit Kurspaket",
       requiresIntro: "Voraussetzung:",
       timeSlots: "Zeitslots",
@@ -194,6 +204,9 @@ export default function PricingTab({
         !courseDropdownRef.current.contains(event.target)
       ) {
         setIsCourseDropdownOpen(false);
+      }
+      if (!event.target.closest("[data-prereq-dropdown]")) {
+        setOpenPrereqDropdown(null);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -344,6 +357,7 @@ export default function PricingTab({
         price: newEventPrice || null,
         isMandatory: newEventMandatory,
         freeWithPack: newEventFreePack,
+        isPopupText: newEventIsPopupText,
         requiresIntroId: newEventIntroId || null,
         timeSlots: parsedTimeSlots,
       },
@@ -357,6 +371,7 @@ export default function PricingTab({
     setNewEventPrice("");
     setNewEventMandatory(false);
     setNewEventFreePack(false);
+    setNewEventIsPopupText(false);
     setNewEventIntroId("");
     setNewEventTimeSlots([
       { startTime: "", endTime: "", capacity: "", dayOfWeek: "all" },
@@ -1248,10 +1263,10 @@ export default function PricingTab({
             {/* ADD-ONS SECTION */}
             <div
               style={{
-                backgroundColor: "rgba(202, 175, 243, 0.05)",
-                padding: "16px",
+                backgroundColor: "rgba(202, 175, 243, 0.06)",
+                padding: isMobile ? "14px" : "18px",
                 borderRadius: "16px",
-                border: "1px solid rgba(28,7,0,0.05)",
+                border: "1px solid rgba(28,7,0,0.06)",
               }}
             >
               <label
@@ -1260,321 +1275,1172 @@ export default function PricingTab({
                   display: "flex",
                   alignItems: "center",
                   gap: "8px",
-                  marginBottom: "12px",
-                  opacity: 0.8,
+                  marginBottom: "14px",
+                  opacity: 0.85,
                 }}
               >
                 <Star size={14} color="#9960a8" /> {labels.addons}
               </label>
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "16px",
-                }}
-              >
-                {/* Existing Add-ons List */}
-                {(priceData[selectedCourse]?.specialEvents || []).map(
-                  (ev, evIdx) => (
+
+              {(() => {
+                const subLabelStyle = {
+                  display: "block",
+                  fontSize: "0.65rem",
+                  fontWeight: "800",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.4px",
+                  color: "#1c0700",
+                  opacity: 0.55,
+                  marginBottom: "4px",
+                };
+
+                const creamInput = {
+                  ...inputStyle,
+                  backgroundColor: "#fffce3",
+                  border: "1px solid rgba(28, 7, 0, 0.1)",
+                  marginBottom: 0,
+                  fontSize: "0.85rem",
+                };
+
+                const renderPrereqDropdown = (
+                  dropdownKey,
+                  selectedId,
+                  onSelect,
+                  excludeId = null,
+                ) => {
+                  const isOpen = openPrereqDropdown === dropdownKey;
+                  const options = (
+                    priceData[selectedCourse]?.specialEvents || []
+                  ).filter((other) => other.id !== excludeId);
+                  const selectedObj = options.find((o) => o.id === selectedId);
+                  const displayText = selectedObj
+                    ? currentLang === "en"
+                      ? selectedObj.nameEn
+                      : selectedObj.nameDe || selectedObj.nameEn
+                    : currentLang === "en"
+                      ? "None"
+                      : "Keine";
+
+                  return (
                     <div
-                      key={ev.id}
+                      data-prereq-dropdown="true"
+                      style={{ position: "relative", width: "100%" }}
+                    >
+                      <label style={subLabelStyle}>
+                        {labels.requiresIntro}
+                      </label>
+                      <div
+                        onClick={() =>
+                          setOpenPrereqDropdown(isOpen ? null : dropdownKey)
+                        }
+                        style={{
+                          ...creamInput,
+                          padding: "8px 12px",
+                          cursor: "pointer",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          userSelect: "none",
+                          fontSize: "0.8rem",
+                          fontWeight: selectedObj ? "600" : "400",
+                        }}
+                      >
+                        <span
+                          style={{
+                            opacity: selectedObj ? 1 : 0.6,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {displayText}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          style={{
+                            transform: isOpen
+                              ? "rotate(180deg)"
+                              : "rotate(0deg)",
+                            transition: "transform 0.2s ease",
+                            color: "#9960a8",
+                            flexShrink: 0,
+                          }}
+                        />
+                      </div>
+
+                      {isOpen && (
+                        <div
+                          className="custom-scrollbar"
+                          style={{
+                            position: "absolute",
+                            top: "100%",
+                            left: 0,
+                            right: 0,
+                            marginTop: "6px",
+                            backgroundColor: "#fffce3",
+                            border: "1px solid rgba(202, 175, 243, 0.5)",
+                            borderRadius: "12px",
+                            boxShadow: "0 10px 25px rgba(28, 7, 0, 0.12)",
+                            zIndex: 60,
+                            maxHeight: "200px",
+                            overflowY: "auto",
+                            padding: "6px",
+                          }}
+                        >
+                          <div
+                            onClick={() => {
+                              onSelect("");
+                              setOpenPrereqDropdown(null);
+                            }}
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: "8px",
+                              cursor: "pointer",
+                              fontSize: "0.8rem",
+                              backgroundColor: !selectedId
+                                ? "rgba(202, 175, 243, 0.25)"
+                                : "transparent",
+                              color: !selectedId ? "#9960a8" : "#1c0700",
+                              fontWeight: !selectedId ? "700" : "400",
+                            }}
+                          >
+                            {currentLang === "en" ? "None" : "Keine"}
+                          </div>
+                          {options.map((other) => {
+                            const active = selectedId === other.id;
+                            return (
+                              <div
+                                key={other.id}
+                                onClick={() => {
+                                  onSelect(other.id);
+                                  setOpenPrereqDropdown(null);
+                                }}
+                                style={{
+                                  padding: "8px 10px",
+                                  borderRadius: "8px",
+                                  cursor: "pointer",
+                                  fontSize: "0.8rem",
+                                  backgroundColor: active
+                                    ? "rgba(202, 175, 243, 0.25)"
+                                    : "transparent",
+                                  color: active ? "#9960a8" : "#1c0700",
+                                  fontWeight: active ? "700" : "400",
+                                }}
+                              >
+                                {currentLang === "en"
+                                  ? other.nameEn
+                                  : other.nameDe || other.nameEn}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                };
+
+                return (
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "16px",
+                    }}
+                  >
+                    {/* Existing Add-ons List */}
+                    {(priceData[selectedCourse]?.specialEvents || []).map(
+                      (ev, evIdx) => (
+                        <div
+                          key={ev.id}
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            backgroundColor: "rgba(255, 252, 227, 0.65)",
+                            padding: isMobile ? "14px" : "16px",
+                            borderRadius: "14px",
+                            border: "1px solid rgba(202, 175, 243, 0.45)",
+                            gap: "14px",
+                          }}
+                        >
+                          {/* Header Actions Bar */}
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              borderBottom: "1px solid rgba(28, 7, 0, 0.06)",
+                              paddingBottom: "8px",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "0.8rem",
+                                fontWeight: "800",
+                                color: "#9960a8",
+                              }}
+                            >
+                              {currentLang === "en"
+                                ? ev.nameEn || `Add-on #${evIdx + 1}`
+                                : ev.nameDe || `Extra #${evIdx + 1}`}
+                            </span>
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              <button
+                                onClick={() =>
+                                  moveSpecialEvent(selectedCourse, evIdx, -1)
+                                }
+                                disabled={evIdx === 0}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  color: evIdx === 0 ? "#ccc" : "#9960a8",
+                                  cursor: evIdx === 0 ? "default" : "pointer",
+                                  padding: "4px",
+                                  display: "flex",
+                                }}
+                              >
+                                <ChevronUp size={16} />
+                              </button>
+                              <button
+                                onClick={() =>
+                                  moveSpecialEvent(selectedCourse, evIdx, 1)
+                                }
+                                disabled={
+                                  evIdx ===
+                                  (
+                                    priceData[selectedCourse]?.specialEvents ||
+                                    []
+                                  ).length -
+                                    1
+                                }
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  color:
+                                    evIdx ===
+                                    (
+                                      priceData[selectedCourse]
+                                        ?.specialEvents || []
+                                    ).length -
+                                      1
+                                      ? "#ccc"
+                                      : "#9960a8",
+                                  cursor:
+                                    evIdx ===
+                                    (
+                                      priceData[selectedCourse]
+                                        ?.specialEvents || []
+                                    ).length -
+                                      1
+                                      ? "default"
+                                      : "pointer",
+                                  padding: "4px",
+                                  display: "flex",
+                                }}
+                              >
+                                <ChevronDown size={16} />
+                              </button>
+                              <button
+                                onClick={() =>
+                                  removeSpecialEvent(selectedCourse, ev.id)
+                                }
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  color: "#ff4d4d",
+                                  cursor: "pointer",
+                                  padding: "4px",
+                                  display: "flex",
+                                }}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Basic Info Row */}
+                          <div
+                            style={{
+                              display: "grid",
+                              gridTemplateColumns: isMobile
+                                ? "1fr"
+                                : "2fr 2fr 1fr 1fr",
+                              gap: "10px",
+                            }}
+                          >
+                            <div>
+                              <label style={subLabelStyle}>
+                                {labels.nameEn}
+                              </label>
+                              <input
+                                value={ev.nameEn || ""}
+                                onChange={(e) =>
+                                  updateSpecialEvent(
+                                    selectedCourse,
+                                    ev.id,
+                                    "nameEn",
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder={labels.nameEn}
+                                style={{ ...creamInput, padding: "8px 12px" }}
+                              />
+                            </div>
+                            <div>
+                              <label style={subLabelStyle}>
+                                {labels.nameDe}
+                              </label>
+                              <input
+                                value={ev.nameDe || ""}
+                                onChange={(e) =>
+                                  updateSpecialEvent(
+                                    selectedCourse,
+                                    ev.id,
+                                    "nameDe",
+                                    e.target.value,
+                                  )
+                                }
+                                placeholder={labels.nameDe}
+                                style={{ ...creamInput, padding: "8px 12px" }}
+                              />
+                            </div>
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: isMobile
+                                  ? "1fr 1fr"
+                                  : "subgrid",
+                                gridColumn: isMobile ? "auto" : "span 2",
+                                gap: "10px",
+                              }}
+                            >
+                              <div>
+                                <label style={subLabelStyle}>
+                                  {labels.cap}
+                                </label>
+                                <div style={{ position: "relative" }}>
+                                  <input
+                                    type="number"
+                                    value={ev.capacity || ""}
+                                    onChange={(e) =>
+                                      updateSpecialEvent(
+                                        selectedCourse,
+                                        ev.id,
+                                        "capacity",
+                                        e.target.value,
+                                      )
+                                    }
+                                    placeholder="0"
+                                    style={{
+                                      ...creamInput,
+                                      padding: "8px 8px 8px 30px",
+                                    }}
+                                    title="Global Capacity (If no time slots used)"
+                                  />
+                                  <Users
+                                    size={12}
+                                    style={{
+                                      position: "absolute",
+                                      left: "10px",
+                                      top: "50%",
+                                      transform: "translateY(-50%)",
+                                      opacity: 0.4,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label style={subLabelStyle}>
+                                  {labels.addonPrice}
+                                </label>
+                                <div style={{ position: "relative" }}>
+                                  <input
+                                    type="number"
+                                    value={ev.price || ""}
+                                    onChange={(e) =>
+                                      updateSpecialEvent(
+                                        selectedCourse,
+                                        ev.id,
+                                        "price",
+                                        e.target.value,
+                                      )
+                                    }
+                                    placeholder="0"
+                                    style={{
+                                      ...creamInput,
+                                      padding: "8px 8px 8px 30px",
+                                    }}
+                                  />
+                                  <CreditCard
+                                    size={12}
+                                    style={{
+                                      position: "absolute",
+                                      left: "10px",
+                                      top: "50%",
+                                      transform: "translateY(-50%)",
+                                      opacity: 0.4,
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Info / Pop-up Text Row */}
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                ...toggleContainerStyle,
+                                width: "fit-content",
+                                padding: "2px",
+                                backgroundColor: "rgba(202, 175, 243, 0.15)",
+                              }}
+                            >
+                              <div
+                                onClick={() =>
+                                  updateSpecialEvent(
+                                    selectedCourse,
+                                    ev.id,
+                                    "isPopupText",
+                                    false,
+                                  )
+                                }
+                                style={{
+                                  ...toggleOptionStyle,
+                                  padding: "5px 12px",
+                                  fontSize: "0.7rem",
+                                  backgroundColor: !ev.isPopupText
+                                    ? "#caaff3"
+                                    : "transparent",
+                                }}
+                              >
+                                {labels.infoTextMode}
+                              </div>
+                              <div
+                                onClick={() =>
+                                  updateSpecialEvent(
+                                    selectedCourse,
+                                    ev.id,
+                                    "isPopupText",
+                                    true,
+                                  )
+                                }
+                                style={{
+                                  ...toggleOptionStyle,
+                                  padding: "5px 12px",
+                                  fontSize: "0.7rem",
+                                  backgroundColor: ev.isPopupText
+                                    ? "#caaff3"
+                                    : "transparent",
+                                }}
+                              >
+                                {labels.popupTextMode}
+                              </div>
+                            </div>
+
+                            <div
+                              style={{
+                                display: "grid",
+                                gridTemplateColumns: isMobile
+                                  ? "1fr"
+                                  : "1fr 1fr",
+                                gap: "10px",
+                              }}
+                            >
+                              <div>
+                                <label style={subLabelStyle}>
+                                  {ev.isPopupText
+                                    ? labels.popupEn
+                                    : labels.infoEn}
+                                </label>
+                                <textarea
+                                  value={ev.infoEn || ""}
+                                  onChange={(e) =>
+                                    updateSpecialEvent(
+                                      selectedCourse,
+                                      ev.id,
+                                      "infoEn",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder={
+                                    ev.isPopupText
+                                      ? labels.popupEn
+                                      : labels.infoEn
+                                  }
+                                  rows={2}
+                                  style={{
+                                    ...creamInput,
+                                    padding: "8px 12px",
+                                    resize: "vertical",
+                                    minHeight: "56px",
+                                  }}
+                                />
+                              </div>
+                              <div>
+                                <label style={subLabelStyle}>
+                                  {ev.isPopupText
+                                    ? labels.popupDe
+                                    : labels.infoDe}
+                                </label>
+                                <textarea
+                                  value={ev.infoDe || ""}
+                                  onChange={(e) =>
+                                    updateSpecialEvent(
+                                      selectedCourse,
+                                      ev.id,
+                                      "infoDe",
+                                      e.target.value,
+                                    )
+                                  }
+                                  placeholder={
+                                    ev.isPopupText
+                                      ? labels.popupDe
+                                      : labels.infoDe
+                                  }
+                                  rows={2}
+                                  style={{
+                                    ...creamInput,
+                                    padding: "8px 12px",
+                                    resize: "vertical",
+                                    minHeight: "56px",
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Rules & Prerequisites Section */}
+                          <div
+                            style={{
+                              backgroundColor: "rgba(78, 95, 40, 0.05)",
+                              padding: "12px 14px",
+                              borderRadius: "10px",
+                              border: "1px solid rgba(78, 95, 40, 0.08)",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "12px",
+                            }}
+                          >
+                            {renderPrereqDropdown(
+                              ev.id,
+                              ev.requiresIntroId || "",
+                              (val) =>
+                                updateSpecialEvent(
+                                  selectedCourse,
+                                  ev.id,
+                                  "requiresIntroId",
+                                  val,
+                                ),
+                              ev.id,
+                            )}
+                            <div
+                              style={{
+                                display: "flex",
+                                flexDirection: isMobile ? "column" : "row",
+                                gap: isMobile ? "10px" : "18px",
+                                flexWrap: "wrap",
+                                paddingTop: "2px",
+                              }}
+                            >
+                              <label
+                                style={{
+                                  ...labelStyle,
+                                  fontSize: "0.75rem",
+                                  margin: 0,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={ev.isMandatory || false}
+                                  onChange={(e) =>
+                                    updateSpecialEvent(
+                                      selectedCourse,
+                                      ev.id,
+                                      "isMandatory",
+                                      e.target.checked,
+                                    )
+                                  }
+                                />
+                                {labels.mandatoryFirstTimers}
+                              </label>
+                              <label
+                                style={{
+                                  ...labelStyle,
+                                  fontSize: "0.75rem",
+                                  margin: 0,
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "6px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={ev.freeWithPack || false}
+                                  onChange={(e) =>
+                                    updateSpecialEvent(
+                                      selectedCourse,
+                                      ev.id,
+                                      "freeWithPack",
+                                      e.target.checked,
+                                    )
+                                  }
+                                />
+                                {labels.freeWithPack}
+                              </label>
+                            </div>
+                          </div>
+
+                          {/* Time Slots Area */}
+                          <div
+                            style={{
+                              backgroundColor: "rgba(28, 7, 0, 0.025)",
+                              border: "1px solid rgba(28, 7, 0, 0.06)",
+                              padding: "12px 14px",
+                              borderRadius: "10px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                marginBottom: "10px",
+                              }}
+                            >
+                              <Clock size={14} color="#9960a8" />
+                              <span
+                                style={{
+                                  fontSize: "0.75rem",
+                                  fontWeight: "bold",
+                                  color: "#9960a8",
+                                  textTransform: "uppercase",
+                                }}
+                              >
+                                {labels.timeSlots}
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "10px",
+                              }}
+                            >
+                              {(ev.timeSlots || []).map((slot, sIdx) => (
+                                <div
+                                  key={sIdx}
+                                  style={{
+                                    display: "flex",
+                                    gap: "8px",
+                                    alignItems: "center",
+                                    flexWrap: "wrap",
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      gap: "4px",
+                                      flex: isMobile ? "1 1 100%" : "1.4",
+                                      minWidth: "160px",
+                                    }}
+                                  >
+                                    {[
+                                      {
+                                        v: "1",
+                                        l: currentLang === "en" ? "Mo" : "Mo",
+                                      },
+                                      {
+                                        v: "2",
+                                        l: currentLang === "en" ? "Tu" : "Di",
+                                      },
+                                      {
+                                        v: "3",
+                                        l: currentLang === "en" ? "We" : "Mi",
+                                      },
+                                      {
+                                        v: "4",
+                                        l: currentLang === "en" ? "Th" : "Do",
+                                      },
+                                      {
+                                        v: "5",
+                                        l: currentLang === "en" ? "Fr" : "Fr",
+                                      },
+                                      {
+                                        v: "6",
+                                        l: currentLang === "en" ? "Sa" : "Sa",
+                                      },
+                                      {
+                                        v: "0",
+                                        l: currentLang === "en" ? "Su" : "So",
+                                      },
+                                    ].map((day) => {
+                                      const isSelected = Array.isArray(
+                                        slot.dayOfWeek,
+                                      )
+                                        ? slot.dayOfWeek.includes("all") ||
+                                          slot.dayOfWeek.includes(day.v)
+                                        : slot.dayOfWeek === "all" ||
+                                          !slot.dayOfWeek ||
+                                          slot.dayOfWeek === String(day.v);
+                                      return (
+                                        <div
+                                          key={day.v}
+                                          onClick={() => {
+                                            let current = Array.isArray(
+                                              slot.dayOfWeek,
+                                            )
+                                              ? slot.dayOfWeek
+                                              : slot.dayOfWeek === "all" ||
+                                                  !slot.dayOfWeek
+                                                ? [
+                                                    "1",
+                                                    "2",
+                                                    "3",
+                                                    "4",
+                                                    "5",
+                                                    "6",
+                                                    "0",
+                                                  ]
+                                                : [String(slot.dayOfWeek)];
+                                            let next = current.includes(day.v)
+                                              ? current.filter(
+                                                  (d) => d !== day.v,
+                                                )
+                                              : [...current, day.v];
+                                            if (
+                                              next.length === 7 ||
+                                              next.length === 0
+                                            )
+                                              next = "all";
+                                            updateExistingTimeSlot(
+                                              selectedCourse,
+                                              ev.id,
+                                              sIdx,
+                                              "dayOfWeek",
+                                              next,
+                                            );
+                                          }}
+                                          style={{
+                                            flex: 1,
+                                            textAlign: "center",
+                                            padding: "6px 0",
+                                            backgroundColor: isSelected
+                                              ? "#9960a8"
+                                              : "#fffce3",
+                                            color: isSelected
+                                              ? "#fffce3"
+                                              : "rgba(28, 7, 0, 0.35)",
+                                            fontSize: "0.75rem",
+                                            fontWeight: "bold",
+                                            cursor: "pointer",
+                                            borderRadius: "6px",
+                                            border: `1px solid ${isSelected ? "#9960a8" : "rgba(28, 7, 0, 0.1)"}`,
+                                            userSelect: "none",
+                                          }}
+                                        >
+                                          {day.l}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                  <input
+                                    type="time"
+                                    value={slot.startTime || ""}
+                                    onChange={(e) =>
+                                      updateExistingTimeSlot(
+                                        selectedCourse,
+                                        ev.id,
+                                        sIdx,
+                                        "startTime",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...creamInput,
+                                      padding: "6px 10px",
+                                      fontSize: "0.75rem",
+                                      flex: 1,
+                                      minWidth: "90px",
+                                    }}
+                                    title={labels.startTime}
+                                  />
+                                  <span
+                                    style={{
+                                      fontSize: "0.75rem",
+                                      opacity: 0.5,
+                                    }}
+                                  >
+                                    -
+                                  </span>
+                                  <input
+                                    type="time"
+                                    value={slot.endTime || ""}
+                                    onChange={(e) =>
+                                      updateExistingTimeSlot(
+                                        selectedCourse,
+                                        ev.id,
+                                        sIdx,
+                                        "endTime",
+                                        e.target.value,
+                                      )
+                                    }
+                                    style={{
+                                      ...creamInput,
+                                      padding: "6px 10px",
+                                      fontSize: "0.75rem",
+                                      flex: 1,
+                                      minWidth: "90px",
+                                    }}
+                                    title={labels.endTime}
+                                  />
+                                  <div
+                                    style={{
+                                      position: "relative",
+                                      flex: 0.8,
+                                      minWidth: "75px",
+                                    }}
+                                  >
+                                    <input
+                                      type="number"
+                                      value={slot.capacity || ""}
+                                      onChange={(e) =>
+                                        updateExistingTimeSlot(
+                                          selectedCourse,
+                                          ev.id,
+                                          sIdx,
+                                          "capacity",
+                                          e.target.value,
+                                        )
+                                      }
+                                      placeholder={labels.cap}
+                                      style={{
+                                        ...creamInput,
+                                        padding: "6px 8px 6px 28px",
+                                        fontSize: "0.75rem",
+                                      }}
+                                    />
+                                    <Users
+                                      size={12}
+                                      style={{
+                                        position: "absolute",
+                                        left: "9px",
+                                        top: "50%",
+                                        transform: "translateY(-50%)",
+                                        opacity: 0.4,
+                                      }}
+                                    />
+                                  </div>
+                                  <button
+                                    onClick={() =>
+                                      removeExistingTimeSlot(
+                                        selectedCourse,
+                                        ev.id,
+                                        sIdx,
+                                      )
+                                    }
+                                    style={{
+                                      background: "none",
+                                      border: "none",
+                                      color: "#ff4d4d",
+                                      cursor: "pointer",
+                                      padding: "4px",
+                                    }}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              ))}
+                              <button
+                                onClick={() =>
+                                  addExistingTimeSlot(selectedCourse, ev.id)
+                                }
+                                style={{
+                                  background: "none",
+                                  border: "1px dashed #caaff3",
+                                  borderRadius: "8px",
+                                  padding: "6px 10px",
+                                  fontSize: "0.72rem",
+                                  fontWeight: "600",
+                                  color: "#9960a8",
+                                  cursor: "pointer",
+                                  width: "fit-content",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "4px",
+                                }}
+                              >
+                                <Plus size={12} /> {labels.addSlot}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ),
+                    )}
+
+                    {/* ADD NEW ADD-ON FORM */}
+                    <div
                       style={{
                         display: "flex",
                         flexDirection: "column",
-                        backgroundColor: "rgba(255,255,255,0.6)",
-                        padding: "14px",
-                        borderRadius: "12px",
-                        border: "1px dashed rgba(202, 175, 243, 0.5)",
-                        gap: "12px",
+                        gap: "14px",
+                        marginTop: "6px",
+                        padding: isMobile ? "14px" : "16px",
+                        backgroundColor: "rgba(202, 175, 243, 0.12)",
+                        borderRadius: "16px",
+                        border: "1px dashed #caaff3",
                       }}
                     >
-                      {/* Basic Info Row */}
+                      <h5
+                        style={{
+                          margin: 0,
+                          fontSize: "0.9rem",
+                          color: "#9960a8",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <Plus size={16} /> {labels.addAddon}
+                      </h5>
+
+                      {/* New Add-on Basic Info */}
                       <div
                         style={{
-                          display: "flex",
-                          flexDirection: isMobile ? "column" : "row",
-                          justifyContent: "space-between",
-                          alignItems: isMobile ? "stretch" : "center",
+                          display: "grid",
+                          gridTemplateColumns: isMobile
+                            ? "1fr"
+                            : "2fr 2fr 1fr 1fr",
                           gap: "10px",
                         }}
                       >
-                        <input
-                          value={ev.nameEn || ""}
-                          onChange={(e) =>
-                            updateSpecialEvent(
-                              selectedCourse,
-                              ev.id,
-                              "nameEn",
-                              e.target.value,
-                            )
-                          }
-                          placeholder={labels.nameEn}
-                          style={{
-                            ...inputStyle,
-                            padding: "8px 12px",
-                            flex: 2,
-                            marginBottom: 0,
-                            fontSize: "0.85rem",
-                          }}
-                        />
-                        <input
-                          value={ev.nameDe || ""}
-                          onChange={(e) =>
-                            updateSpecialEvent(
-                              selectedCourse,
-                              ev.id,
-                              "nameDe",
-                              e.target.value,
-                            )
-                          }
-                          placeholder={labels.nameDe}
-                          style={{
-                            ...inputStyle,
-                            padding: "8px 12px",
-                            flex: 2,
-                            marginBottom: 0,
-                            fontSize: "0.85rem",
-                          }}
-                        />
-                        <div style={{ position: "relative", flex: 1 }}>
+                        <div>
+                          <label style={subLabelStyle}>{labels.nameEn}</label>
                           <input
-                            type="number"
-                            value={ev.capacity || ""}
-                            onChange={(e) =>
-                              updateSpecialEvent(
-                                selectedCourse,
-                                ev.id,
-                                "capacity",
-                                e.target.value,
-                              )
-                            }
-                            placeholder={labels.cap}
-                            style={{
-                              ...inputStyle,
-                              padding: "8px 8px 8px 30px",
-                              marginBottom: 0,
-                              fontSize: "0.85rem",
-                            }}
-                            title="Global Capacity (If no time slots used)"
-                          />
-                          <Users
-                            size={12}
-                            style={{
-                              position: "absolute",
-                              left: "10px",
-                              top: "50%",
-                              transform: "translateY(-50%)",
-                              opacity: 0.4,
-                            }}
+                            value={newEventEn}
+                            onChange={(e) => setNewEventEn(e.target.value)}
+                            placeholder={labels.newAddonEn}
+                            style={{ ...creamInput, padding: "9px 12px" }}
                           />
                         </div>
-                        <div style={{ position: "relative", flex: 1 }}>
+                        <div>
+                          <label style={subLabelStyle}>{labels.nameDe}</label>
                           <input
-                            type="number"
-                            value={ev.price || ""}
-                            onChange={(e) =>
-                              updateSpecialEvent(
-                                selectedCourse,
-                                ev.id,
-                                "price",
-                                e.target.value,
-                              )
-                            }
-                            placeholder={labels.addonPrice}
-                            style={{
-                              ...inputStyle,
-                              padding: "8px 8px 8px 30px",
-                              marginBottom: 0,
-                              fontSize: "0.85rem",
-                            }}
-                          />
-                          <CreditCard
-                            size={12}
-                            style={{
-                              position: "absolute",
-                              left: "10px",
-                              top: "50%",
-                              transform: "translateY(-50%)",
-                              opacity: 0.4,
-                            }}
+                            value={newEventDe}
+                            onChange={(e) => setNewEventDe(e.target.value)}
+                            placeholder={labels.newAddonDe}
+                            style={{ ...creamInput, padding: "9px 12px" }}
                           />
                         </div>
                         <div
                           style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px",
+                            display: "grid",
+                            gridTemplateColumns: isMobile
+                              ? "1fr 1fr"
+                              : "subgrid",
+                            gridColumn: isMobile ? "auto" : "span 2",
+                            gap: "10px",
                           }}
                         >
-                          <button
-                            onClick={() =>
-                              moveSpecialEvent(selectedCourse, evIdx, -1)
-                            }
-                            disabled={evIdx === 0}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: evIdx === 0 ? "#ccc" : "#9960a8",
-                              cursor: evIdx === 0 ? "default" : "pointer",
-                              padding: "4px",
-                              display: "flex",
-                            }}
-                          >
-                            <ChevronUp size={16} />
-                          </button>
-                          <button
-                            onClick={() =>
-                              moveSpecialEvent(selectedCourse, evIdx, 1)
-                            }
-                            disabled={
-                              evIdx ===
-                              (priceData[selectedCourse]?.specialEvents || [])
-                                .length -
-                                1
-                            }
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color:
-                                evIdx ===
-                                (priceData[selectedCourse]?.specialEvents || [])
-                                  .length -
-                                  1
-                                  ? "#ccc"
-                                  : "#9960a8",
-                              cursor:
-                                evIdx ===
-                                (priceData[selectedCourse]?.specialEvents || [])
-                                  .length -
-                                  1
-                                  ? "default"
-                                  : "pointer",
-                              padding: "4px",
-                              display: "flex",
-                            }}
-                          >
-                            <ChevronDown size={16} />
-                          </button>
-                          <button
-                            onClick={() =>
-                              removeSpecialEvent(selectedCourse, ev.id)
-                            }
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: "#ff4d4d",
-                              cursor: "pointer",
-                              padding: "4px",
-                              display: "flex",
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          <div>
+                            <label style={subLabelStyle}>{labels.cap}</label>
+                            <div style={{ position: "relative" }}>
+                              <input
+                                type="number"
+                                value={newEventCap}
+                                onChange={(e) => setNewEventCap(e.target.value)}
+                                placeholder="0"
+                                style={{
+                                  ...creamInput,
+                                  padding: "9px 8px 9px 30px",
+                                }}
+                              />
+                              <Users
+                                size={13}
+                                style={{
+                                  position: "absolute",
+                                  left: "10px",
+                                  top: "50%",
+                                  transform: "translateY(-50%)",
+                                  opacity: 0.4,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label style={subLabelStyle}>
+                              {labels.addonPrice}
+                            </label>
+                            <div style={{ position: "relative" }}>
+                              <input
+                                type="number"
+                                value={newEventPrice}
+                                onChange={(e) =>
+                                  setNewEventPrice(e.target.value)
+                                }
+                                placeholder="0"
+                                style={{
+                                  ...creamInput,
+                                  padding: "9px 8px 9px 30px",
+                                }}
+                              />
+                              <CreditCard
+                                size={13}
+                                style={{
+                                  position: "absolute",
+                                  left: "10px",
+                                  top: "50%",
+                                  transform: "translateY(-50%)",
+                                  opacity: 0.4,
+                                }}
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Info Row */}
+                      {/* New Add-on Info / Pop-up Text */}
                       <div
                         style={{
                           display: "flex",
-                          flexDirection: isMobile ? "column" : "row",
-                          gap: "10px",
+                          flexDirection: "column",
+                          gap: "8px",
                         }}
                       >
-                        <textarea
-                          value={ev.infoEn || ""}
-                          onChange={(e) =>
-                            updateSpecialEvent(
-                              selectedCourse,
-                              ev.id,
-                              "infoEn",
-                              e.target.value,
-                            )
-                          }
-                          placeholder={labels.infoEn}
-                          rows={2}
+                        <div
                           style={{
-                            ...inputStyle,
-                            padding: "8px 12px",
-                            flex: 1,
-                            marginBottom: 0,
-                            fontSize: "0.85rem",
-                            resize: "vertical",
-                            minHeight: "50px",
-                          }}
-                        />
-                        <textarea
-                          value={ev.infoDe || ""}
-                          onChange={(e) =>
-                            updateSpecialEvent(
-                              selectedCourse,
-                              ev.id,
-                              "infoDe",
-                              e.target.value,
-                            )
-                          }
-                          placeholder={labels.infoDe}
-                          rows={2}
-                          style={{
-                            ...inputStyle,
-                            padding: "8px 12px",
-                            flex: 1,
-                            marginBottom: 0,
-                            fontSize: "0.85rem",
-                            resize: "vertical",
-                            minHeight: "50px",
-                          }}
-                        />
-                      </div>
-
-                      {/* Rules & Prerequisites Row */}
-                      <div
-                        style={{
-                          backgroundColor: "rgba(78, 95, 40, 0.05)",
-                          padding: "10px 14px",
-                          borderRadius: "8px",
-                          display: "flex",
-                          flexDirection: isMobile ? "column" : "row",
-                          alignItems: isMobile ? "flex-start" : "center",
-                          gap: "16px",
-                        }}
-                      >
-                        <select
-                          value={ev.requiresIntroId || ""}
-                          onChange={(e) =>
-                            updateSpecialEvent(
-                              selectedCourse,
-                              ev.id,
-                              "requiresIntroId",
-                              e.target.value,
-                            )
-                          }
-                          style={{
-                            ...inputStyle,
-                            padding: "8px 10px",
-                            marginBottom: 0,
-                            fontSize: "0.75rem",
-                            flex: 1,
-                            backgroundColor: "white",
+                            ...toggleContainerStyle,
+                            width: "fit-content",
+                            padding: "2px",
+                            backgroundColor: "rgba(255, 252, 227, 0.7)",
                           }}
                         >
-                          <option value="">
-                            -- {labels.requiresIntro} None --
-                          </option>
-                          {(priceData[selectedCourse]?.specialEvents || []).map(
-                            (other) =>
-                              other.id !== ev.id && (
-                                <option key={other.id} value={other.id}>
-                                  {other.nameEn}
-                                </option>
-                              ),
-                          )}
-                        </select>
+                          <div
+                            onClick={() => setNewEventIsPopupText(false)}
+                            style={{
+                              ...toggleOptionStyle,
+                              padding: "5px 12px",
+                              fontSize: "0.7rem",
+                              backgroundColor: !newEventIsPopupText
+                                ? "#caaff3"
+                                : "transparent",
+                            }}
+                          >
+                            {labels.infoTextMode}
+                          </div>
+                          <div
+                            onClick={() => setNewEventIsPopupText(true)}
+                            style={{
+                              ...toggleOptionStyle,
+                              padding: "5px 12px",
+                              fontSize: "0.7rem",
+                              backgroundColor: newEventIsPopupText
+                                ? "#caaff3"
+                                : "transparent",
+                            }}
+                          >
+                            {labels.popupTextMode}
+                          </div>
+                        </div>
+
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                            gap: "10px",
+                          }}
+                        >
+                          <div>
+                            <label style={subLabelStyle}>
+                              {newEventIsPopupText
+                                ? labels.popupEn
+                                : labels.infoEn}
+                            </label>
+                            <textarea
+                              value={newEventInfoEn}
+                              onChange={(e) =>
+                                setNewEventInfoEn(e.target.value)
+                              }
+                              placeholder={
+                                newEventIsPopupText
+                                  ? labels.popupEn
+                                  : labels.infoEn
+                              }
+                              rows={2}
+                              style={{
+                                ...creamInput,
+                                padding: "9px 12px",
+                                resize: "vertical",
+                                minHeight: "56px",
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <label style={subLabelStyle}>
+                              {newEventIsPopupText
+                                ? labels.popupDe
+                                : labels.infoDe}
+                            </label>
+                            <textarea
+                              value={newEventInfoDe}
+                              onChange={(e) =>
+                                setNewEventInfoDe(e.target.value)
+                              }
+                              placeholder={
+                                newEventIsPopupText
+                                  ? labels.popupDe
+                                  : labels.infoDe
+                              }
+                              rows={2}
+                              style={{
+                                ...creamInput,
+                                padding: "9px 12px",
+                                resize: "vertical",
+                                minHeight: "56px",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* New Add-on Rules */}
+                      <div
+                        style={{
+                          backgroundColor: "rgba(255, 252, 227, 0.55)",
+                          padding: "12px 14px",
+                          borderRadius: "10px",
+                          border: "1px solid rgba(28, 7, 0, 0.06)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "12px",
+                        }}
+                      >
+                        {renderPrereqDropdown("new", newEventIntroId, (val) =>
+                          setNewEventIntroId(val),
+                        )}
                         <div
                           style={{
                             display: "flex",
-                            gap: "16px",
+                            flexDirection: isMobile ? "column" : "row",
+                            gap: isMobile ? "10px" : "18px",
                             flexWrap: "wrap",
+                            paddingTop: "2px",
                           }}
                         >
                           <label
@@ -1590,14 +2456,9 @@ export default function PricingTab({
                           >
                             <input
                               type="checkbox"
-                              checked={ev.isMandatory || false}
+                              checked={newEventMandatory}
                               onChange={(e) =>
-                                updateSpecialEvent(
-                                  selectedCourse,
-                                  ev.id,
-                                  "isMandatory",
-                                  e.target.checked,
-                                )
+                                setNewEventMandatory(e.target.checked)
                               }
                             />
                             {labels.mandatoryFirstTimers}
@@ -1615,14 +2476,9 @@ export default function PricingTab({
                           >
                             <input
                               type="checkbox"
-                              checked={ev.freeWithPack || false}
+                              checked={newEventFreePack}
                               onChange={(e) =>
-                                updateSpecialEvent(
-                                  selectedCourse,
-                                  ev.id,
-                                  "freeWithPack",
-                                  e.target.checked,
-                                )
+                                setNewEventFreePack(e.target.checked)
                               }
                             />
                             {labels.freeWithPack}
@@ -1630,13 +2486,13 @@ export default function PricingTab({
                         </div>
                       </div>
 
-                      {/* Time Slots Area */}
+                      {/* New Add-on Time Slots */}
                       <div
                         style={{
-                          backgroundColor: "rgba(28, 7, 0, 0.02)",
-                          border: "1px solid rgba(28, 7, 0, 0.05)",
-                          padding: "10px 14px",
-                          borderRadius: "8px",
+                          backgroundColor: "rgba(255, 252, 227, 0.55)",
+                          padding: "12px 14px",
+                          borderRadius: "10px",
+                          border: "1px solid rgba(28, 7, 0, 0.06)",
                         }}
                       >
                         <div
@@ -1644,7 +2500,7 @@ export default function PricingTab({
                             display: "flex",
                             alignItems: "center",
                             gap: "6px",
-                            marginBottom: "8px",
+                            marginBottom: "10px",
                           }}
                         >
                           <Clock size={14} color="#9960a8" />
@@ -1663,15 +2519,15 @@ export default function PricingTab({
                           style={{
                             display: "flex",
                             flexDirection: "column",
-                            gap: "8px",
+                            gap: "10px",
                           }}
                         >
-                          {(ev.timeSlots || []).map((slot, sIdx) => (
+                          {newEventTimeSlots.map((slot, sIdx) => (
                             <div
                               key={sIdx}
                               style={{
                                 display: "flex",
-                                gap: "10px",
+                                gap: "8px",
                                 alignItems: "center",
                                 flexWrap: "wrap",
                               }}
@@ -1680,8 +2536,8 @@ export default function PricingTab({
                                 style={{
                                   display: "flex",
                                   gap: "4px",
-                                  flex: 1,
-                                  minWidth: "140px",
+                                  flex: isMobile ? "1 1 100%" : "1.4",
+                                  minWidth: "160px",
                                 }}
                               >
                                 {[
@@ -1749,9 +2605,7 @@ export default function PricingTab({
                                           next.length === 0
                                         )
                                           next = ["all"];
-                                        updateExistingTimeSlot(
-                                          selectedCourse,
-                                          ev.id,
+                                        handleNewTimeSlotChange(
                                           sIdx,
                                           "dayOfWeek",
                                           next,
@@ -1763,13 +2617,15 @@ export default function PricingTab({
                                         padding: "6px 0",
                                         backgroundColor: isSelected
                                           ? "#9960a8"
-                                          : "white",
-                                        color: isSelected ? "white" : "#ccc",
+                                          : "#fffce3",
+                                        color: isSelected
+                                          ? "#fffce3"
+                                          : "rgba(28, 7, 0, 0.35)",
                                         fontSize: "0.75rem",
                                         fontWeight: "bold",
                                         cursor: "pointer",
                                         borderRadius: "6px",
-                                        border: `1px solid ${isSelected ? "#9960a8" : "#eee"}`,
+                                        border: `1px solid ${isSelected ? "#9960a8" : "rgba(28, 7, 0, 0.1)"}`,
                                         userSelect: "none",
                                       }}
                                     >
@@ -1780,71 +2636,59 @@ export default function PricingTab({
                               </div>
                               <input
                                 type="time"
-                                value={slot.startTime || ""}
+                                value={slot.startTime}
                                 onChange={(e) =>
-                                  updateExistingTimeSlot(
-                                    selectedCourse,
-                                    ev.id,
+                                  handleNewTimeSlotChange(
                                     sIdx,
                                     "startTime",
                                     e.target.value,
                                   )
                                 }
                                 style={{
-                                  ...inputStyle,
-                                  padding: "6px 10px",
-                                  marginBottom: 0,
-                                  fontSize: "0.75rem",
+                                  ...creamInput,
+                                  padding: "7px 10px",
+                                  fontSize: "0.78rem",
                                   flex: 1,
-                                  backgroundColor: "white",
-                                  minWidth: "90px", // <-- Ensure time input doesn't get cut off
+                                  minWidth: "90px",
                                 }}
                                 title={labels.startTime}
                               />
                               <span
-                                style={{ fontSize: "0.75rem", opacity: 0.5 }}
+                                style={{ fontSize: "0.8rem", opacity: 0.5 }}
                               >
                                 -
                               </span>
                               <input
                                 type="time"
-                                value={slot.endTime || ""}
+                                value={slot.endTime}
                                 onChange={(e) =>
-                                  updateExistingTimeSlot(
-                                    selectedCourse,
-                                    ev.id,
+                                  handleNewTimeSlotChange(
                                     sIdx,
                                     "endTime",
                                     e.target.value,
                                   )
                                 }
                                 style={{
-                                  ...inputStyle,
-                                  padding: "6px 10px",
-                                  marginBottom: 0,
-                                  fontSize: "0.75rem",
+                                  ...creamInput,
+                                  padding: "7px 10px",
+                                  fontSize: "0.78rem",
                                   flex: 1,
-                                  backgroundColor: "white",
-                                  minWidth: "90px", // <-- Ensure time input doesn't get cut off
+                                  minWidth: "90px",
                                 }}
                                 title={labels.endTime}
                               />
                               <div
                                 style={{
                                   position: "relative",
-                                  flex: 1,
-                                  minWidth: "90px",
+                                  flex: 0.8,
+                                  minWidth: "75px",
                                 }}
                               >
-                                {" "}
-                                {/* <-- Added minWidth */}
                                 <input
                                   type="number"
-                                  value={slot.capacity || ""}
+                                  value={slot.capacity}
                                   onChange={(e) =>
-                                    updateExistingTimeSlot(
-                                      selectedCourse,
-                                      ev.id,
+                                    handleNewTimeSlotChange(
                                       sIdx,
                                       "capacity",
                                       e.target.value,
@@ -1852,18 +2696,16 @@ export default function PricingTab({
                                   }
                                   placeholder={labels.cap}
                                   style={{
-                                    ...inputStyle,
-                                    padding: "6px 8px 6px 30px",
-                                    marginBottom: 0,
-                                    fontSize: "0.75rem",
-                                    backgroundColor: "white",
+                                    ...creamInput,
+                                    padding: "7px 8px 7px 28px",
+                                    fontSize: "0.78rem",
                                   }}
                                 />
                                 <Users
-                                  size={12}
+                                  size={13}
                                   style={{
                                     position: "absolute",
-                                    left: "10px",
+                                    left: "9px",
                                     top: "50%",
                                     transform: "translateY(-50%)",
                                     opacity: 0.4,
@@ -1871,13 +2713,7 @@ export default function PricingTab({
                                 />
                               </div>
                               <button
-                                onClick={() =>
-                                  removeExistingTimeSlot(
-                                    selectedCourse,
-                                    ev.id,
-                                    sIdx,
-                                  )
-                                }
+                                onClick={() => removeNewTimeSlot(sIdx)}
                                 style={{
                                   background: "none",
                                   border: "none",
@@ -1886,20 +2722,19 @@ export default function PricingTab({
                                   padding: "4px",
                                 }}
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={15} />
                               </button>
                             </div>
                           ))}
                           <button
-                            onClick={() =>
-                              addExistingTimeSlot(selectedCourse, ev.id)
-                            }
+                            onClick={addNewTimeSlot}
                             style={{
                               background: "none",
                               border: "1px dashed #caaff3",
-                              borderRadius: "6px",
-                              padding: "6px",
-                              fontSize: "0.7rem",
+                              borderRadius: "8px",
+                              padding: "6px 10px",
+                              fontSize: "0.75rem",
+                              fontWeight: "600",
                               color: "#9960a8",
                               cursor: "pointer",
                               width: "fit-content",
@@ -1908,497 +2743,39 @@ export default function PricingTab({
                               gap: "4px",
                             }}
                           >
-                            <Plus size={12} /> {labels.addSlot}
+                            <Plus size={14} /> {labels.addSlot}
                           </button>
                         </div>
                       </div>
-                    </div>
-                  ),
-                )}
 
-                {/* ADD NEW ADD-ON FORM */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    marginTop: "8px",
-                    padding: "16px",
-                    backgroundColor: "rgba(202, 175, 243, 0.15)",
-                    borderRadius: "16px",
-                    border: "1px dashed #caaff3",
-                  }}
-                >
-                  <h5
-                    style={{
-                      margin: 0,
-                      fontSize: "0.9rem",
-                      color: "#9960a8",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <Plus size={16} /> {labels.addAddon}
-                  </h5>
-
-                  {/* New Add-on Basic Info */}
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: isMobile ? "column" : "row",
-                      gap: "10px",
-                    }}
-                  >
-                    <input
-                      value={newEventEn}
-                      onChange={(e) => setNewEventEn(e.target.value)}
-                      placeholder={labels.newAddonEn}
-                      style={{
-                        ...inputStyle,
-                        padding: "10px 12px",
-                        flex: 2,
-                        marginBottom: 0,
-                        backgroundColor: "white",
-                      }}
-                    />
-                    <input
-                      value={newEventDe}
-                      onChange={(e) => setNewEventDe(e.target.value)}
-                      placeholder={labels.newAddonDe}
-                      style={{
-                        ...inputStyle,
-                        padding: "10px 12px",
-                        flex: 2,
-                        marginBottom: 0,
-                        backgroundColor: "white",
-                      }}
-                    />
-                    <div style={{ position: "relative", flex: 1 }}>
-                      <input
-                        type="number"
-                        value={newEventCap}
-                        onChange={(e) => setNewEventCap(e.target.value)}
-                        placeholder={labels.cap}
+                      {/* Add Button */}
+                      <div
                         style={{
-                          ...inputStyle,
-                          padding: "10px 10px 10px 32px",
-                          marginBottom: 0,
-                          backgroundColor: "white",
-                        }}
-                      />
-                      <Users
-                        size={14}
-                        style={{
-                          position: "absolute",
-                          left: "10px",
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          opacity: 0.4,
-                        }}
-                      />
-                    </div>
-                    <div style={{ position: "relative", flex: 1 }}>
-                      <input
-                        type="number"
-                        value={newEventPrice}
-                        onChange={(e) => setNewEventPrice(e.target.value)}
-                        placeholder={labels.addonPrice}
-                        style={{
-                          ...inputStyle,
-                          padding: "10px 10px 10px 32px",
-                          marginBottom: 0,
-                          backgroundColor: "white",
-                        }}
-                      />
-                      <CreditCard
-                        size={14}
-                        style={{
-                          position: "absolute",
-                          left: "10px",
-                          top: "50%",
-                          transform: "translateY(-50%)",
-                          opacity: 0.4,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* New Add-on Info */}
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: isMobile ? "column" : "row",
-                      gap: "10px",
-                    }}
-                  >
-                    <textarea
-                      value={newEventInfoEn}
-                      onChange={(e) => setNewEventInfoEn(e.target.value)}
-                      placeholder={labels.infoEn}
-                      rows={2}
-                      style={{
-                        ...inputStyle,
-                        padding: "10px 12px",
-                        flex: 1,
-                        marginBottom: 0,
-                        backgroundColor: "white",
-                        resize: "vertical",
-                        minHeight: "50px",
-                      }}
-                    />
-                    <textarea
-                      value={newEventInfoDe}
-                      onChange={(e) => setNewEventInfoDe(e.target.value)}
-                      placeholder={labels.infoDe}
-                      rows={2}
-                      style={{
-                        ...inputStyle,
-                        padding: "10px 12px",
-                        flex: 1,
-                        marginBottom: 0,
-                        backgroundColor: "white",
-                        resize: "vertical",
-                        minHeight: "50px",
-                      }}
-                    />
-                  </div>
-
-                  {/* New Add-on Rules */}
-                  <div
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.5)",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                      display: "flex",
-                      flexDirection: isMobile ? "column" : "row",
-                      alignItems: isMobile ? "flex-start" : "center",
-                      gap: "16px",
-                    }}
-                  >
-                    <select
-                      value={newEventIntroId}
-                      onChange={(e) => setNewEventIntroId(e.target.value)}
-                      style={{
-                        ...inputStyle,
-                        padding: "8px 10px",
-                        marginBottom: 0,
-                        flex: 1,
-                        fontSize: "0.8rem",
-                        backgroundColor: "white",
-                      }}
-                    >
-                      <option value="">
-                        -- {labels.requiresIntro} None --
-                      </option>
-                      {(priceData[selectedCourse]?.specialEvents || []).map(
-                        (other) => (
-                          <option key={other.id} value={other.id}>
-                            {other.nameEn}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                    <div
-                      style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}
-                    >
-                      <label
-                        style={{
-                          ...labelStyle,
-                          fontSize: "0.8rem",
-                          margin: 0,
                           display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          cursor: "pointer",
+                          justifyContent: "flex-end",
+                          marginTop: "4px",
                         }}
                       >
-                        <input
-                          type="checkbox"
-                          checked={newEventMandatory}
-                          onChange={(e) =>
-                            setNewEventMandatory(e.target.checked)
-                          }
-                        />
-                        {labels.mandatoryFirstTimers}
-                      </label>
-                      <label
-                        style={{
-                          ...labelStyle,
-                          fontSize: "0.8rem",
-                          margin: 0,
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={newEventFreePack}
-                          onChange={(e) =>
-                            setNewEventFreePack(e.target.checked)
-                          }
-                        />
-                        {labels.freeWithPack}
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* New Add-on Time Slots */}
-                  <div
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.5)",
-                      padding: "10px 14px",
-                      borderRadius: "8px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        marginBottom: "8px",
-                      }}
-                    >
-                      <Clock size={14} color="#9960a8" />
-                      <span
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: "bold",
-                          color: "#9960a8",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        {labels.timeSlots}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                      }}
-                    >
-                      {newEventTimeSlots.map((slot, sIdx) => (
-                        <div
-                          key={sIdx}
+                        <button
+                          onClick={() => addSpecialEvent(selectedCourse)}
                           style={{
+                            ...btnStyle,
+                            width: isMobile ? "100%" : "auto",
+                            padding: "10px 24px",
+                            marginTop: 0,
                             display: "flex",
-                            gap: "10px",
                             alignItems: "center",
-                            flexWrap: "wrap", // <-- Added to allow wrapping on mobile
+                            justifyContent: "center",
+                            gap: "6px",
                           }}
                         >
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: "4px",
-                              flex: 1,
-                              minWidth: "140px",
-                            }}
-                          >
-                            {[
-                              { v: "1", l: currentLang === "en" ? "Mo" : "Mo" },
-                              { v: "2", l: currentLang === "en" ? "Tu" : "Di" },
-                              { v: "3", l: currentLang === "en" ? "We" : "Mi" },
-                              { v: "4", l: currentLang === "en" ? "Th" : "Do" },
-                              { v: "5", l: currentLang === "en" ? "Fr" : "Fr" },
-                              { v: "6", l: currentLang === "en" ? "Sa" : "Sa" },
-                              { v: "0", l: currentLang === "en" ? "Su" : "So" },
-                            ].map((day) => {
-                              const isSelected = Array.isArray(slot.dayOfWeek)
-                                ? slot.dayOfWeek.includes(day.v)
-                                : slot.dayOfWeek === "all" ||
-                                  !slot.dayOfWeek ||
-                                  slot.dayOfWeek === String(day.v);
-                              return (
-                                <div
-                                  key={day.v}
-                                  onClick={() => {
-                                    let current = Array.isArray(slot.dayOfWeek)
-                                      ? slot.dayOfWeek
-                                      : slot.dayOfWeek === "all" ||
-                                          !slot.dayOfWeek
-                                        ? ["1", "2", "3", "4", "5", "6", "0"]
-                                        : [String(slot.dayOfWeek)];
-                                    let next = current.includes(day.v)
-                                      ? current.filter((d) => d !== day.v)
-                                      : [...current, day.v];
-                                    if (next.length === 7 || next.length === 0)
-                                      next = ["all"];
-                                    handleNewTimeSlotChange(
-                                      sIdx,
-                                      "dayOfWeek",
-                                      next,
-                                    );
-                                  }}
-                                  style={{
-                                    flex: 1,
-                                    textAlign: "center",
-                                    padding: "6px 0",
-                                    backgroundColor: isSelected
-                                      ? "#9960a8"
-                                      : "white",
-                                    color: isSelected ? "white" : "#ccc",
-                                    fontSize: "0.75rem",
-                                    fontWeight: "bold",
-                                    cursor: "pointer",
-                                    borderRadius: "6px",
-                                    border: `1px solid ${isSelected ? "#9960a8" : "#eee"}`,
-                                    userSelect: "none",
-                                  }}
-                                >
-                                  {day.l}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <input
-                            type="time"
-                            value={slot.startTime}
-                            onChange={(e) =>
-                              handleNewTimeSlotChange(
-                                sIdx,
-                                "startTime",
-                                e.target.value,
-                              )
-                            }
-                            style={{
-                              ...inputStyle,
-                              padding: "8px 10px",
-                              marginBottom: 0,
-                              fontSize: "0.8rem",
-                              flex: 1,
-                              backgroundColor: "white",
-                              minWidth: "90px", // <-- Ensure time input doesn't get cut off
-                            }}
-                            title={labels.startTime}
-                          />
-                          <span style={{ fontSize: "0.8rem", opacity: 0.5 }}>
-                            -
-                          </span>
-                          <input
-                            type="time"
-                            value={slot.endTime}
-                            onChange={(e) =>
-                              handleNewTimeSlotChange(
-                                sIdx,
-                                "endTime",
-                                e.target.value,
-                              )
-                            }
-                            style={{
-                              ...inputStyle,
-                              padding: "8px 10px",
-                              marginBottom: 0,
-                              fontSize: "0.8rem",
-                              flex: 1,
-                              backgroundColor: "white",
-                              minWidth: "90px", // <-- Ensure time input doesn't get cut off
-                            }}
-                            title={labels.endTime}
-                          />
-                          <div
-                            style={{
-                              position: "relative",
-                              flex: 1,
-                              minWidth: "90px",
-                            }}
-                          >
-                            {" "}
-                            {/* <-- Added minWidth */}
-                            <input
-                              type="number"
-                              value={slot.capacity}
-                              onChange={(e) =>
-                                handleNewTimeSlotChange(
-                                  sIdx,
-                                  "capacity",
-                                  e.target.value,
-                                )
-                              }
-                              placeholder={labels.cap}
-                              style={{
-                                ...inputStyle,
-                                padding: "8px 8px 8px 30px",
-                                marginBottom: 0,
-                                fontSize: "0.8rem",
-                                backgroundColor: "white",
-                              }}
-                            />
-                            <Users
-                              size={14}
-                              style={{
-                                position: "absolute",
-                                left: "10px",
-                                top: "50%",
-                                transform: "translateY(-50%)",
-                                opacity: 0.4,
-                              }}
-                            />
-                          </div>
-                          <button
-                            onClick={() => removeNewTimeSlot(sIdx)}
-                            style={{
-                              background: "none",
-                              border: "none",
-                              color: "#ff4d4d",
-                              cursor: "pointer",
-                              padding: "4px",
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        onClick={addNewTimeSlot}
-                        style={{
-                          background: "none",
-                          border: "1px dashed #caaff3",
-                          borderRadius: "6px",
-                          padding: "6px 10px",
-                          fontSize: "0.75rem",
-                          color: "#9960a8",
-                          cursor: "pointer",
-                          width: "fit-content",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px",
-                        }}
-                      >
-                        <Plus size={14} /> {labels.addSlot}
-                      </button>
+                          <Plus size={16} /> {labels.addAddon}
+                        </button>
+                      </div>
                     </div>
                   </div>
-
-                  {/* Add Button */}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "flex-end",
-                      marginTop: "4px",
-                    }}
-                  >
-                    <button
-                      onClick={() => addSpecialEvent(selectedCourse)}
-                      style={{
-                        ...btnStyle,
-                        width: isMobile ? "100%" : "auto",
-                        padding: "10px 24px",
-                        marginTop: 0,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      <Plus size={16} /> {labels.addAddon}
-                    </button>
-                  </div>
-                </div>
-              </div>
+                );
+              })()}
             </div>
 
             <button
