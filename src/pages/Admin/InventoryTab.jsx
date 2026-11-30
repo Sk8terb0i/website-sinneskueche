@@ -34,6 +34,7 @@ import {
   X,
   Search,
   Settings,
+  MoreHorizontal,
 } from "lucide-react";
 import {
   formCardStyle,
@@ -42,60 +43,18 @@ import {
   sectionTitleStyle,
 } from "./AdminStyles";
 
-// --- Default Categories ---
+// --- Default Categories (Neutral, Calm Styling) ---
 const DEFAULT_STUDIO_CATEGORIES = [
-  {
-    id: "clay",
-    en: "Clay",
-    de: "Ton",
-    bg: "rgba(78, 95, 40, 0.16)",
-    text: "#4e5f28",
-  },
-  {
-    id: "glaze",
-    en: "Glazes",
-    de: "Glasuren",
-    bg: "rgba(202, 175, 243, 0.35)",
-    text: "#7b458a",
-  },
-  {
-    id: "tools",
-    en: "Tools & Equipment",
-    de: "Werkzeuge",
-    bg: "rgba(217, 155, 82, 0.22)",
-    text: "#8a5212",
-  },
-  {
-    id: "supplies",
-    en: "Studio Supplies",
-    de: "Verbrauchsmaterial",
-    bg: "rgba(28, 7, 0, 0.08)",
-    text: "#1c0700",
-  },
+  { id: "clay", en: "Clay", de: "Ton" },
+  { id: "glaze", en: "Glazes", de: "Glasuren" },
+  { id: "tools", en: "Tools & Equipment", de: "Werkzeuge" },
+  { id: "supplies", en: "Studio Supplies", de: "Verbrauchsmaterial" },
 ];
 
 const DEFAULT_FRIDGE_CATEGORIES = [
-  {
-    id: "drinks",
-    en: "Drinks",
-    de: "Getränke",
-    bg: "rgba(202, 175, 243, 0.35)",
-    text: "#7b458a",
-  },
-  {
-    id: "snacks",
-    en: "Snacks",
-    de: "Snacks",
-    bg: "rgba(217, 155, 82, 0.22)",
-    text: "#8a5212",
-  },
-  {
-    id: "fresh",
-    en: "Fresh & Other",
-    de: "Frisches & Sonstiges",
-    bg: "rgba(28, 7, 0, 0.08)",
-    text: "#1c0700",
-  },
+  { id: "drinks", en: "Drinks", de: "Getränke" },
+  { id: "snacks", en: "Snacks", de: "Snacks" },
+  { id: "fresh", en: "Fresh & Other", de: "Frisches & Sonstiges" },
 ];
 
 // --- Helper: Compute next scheduled timestamp ---
@@ -144,13 +103,13 @@ function AtelierDropdown({ value, options, onChange, compact = false }) {
         onClick={() => setOpen((prev) => !prev)}
         style={{
           width: "100%",
-          padding: compact ? "0.52rem 0.8rem" : "0.72rem 0.95rem",
+          padding: compact ? "0.45rem 0.75rem" : "0.7rem 0.95rem",
           borderRadius: "12px",
           border: open ? "1px solid #9960a8" : "1px solid rgba(28, 7, 0, 0.12)",
           backgroundColor: "rgba(255, 252, 227, 0.75)",
           color: "#1c0700",
           fontFamily: "Satoshi",
-          fontSize: compact ? "0.8rem" : "0.88rem",
+          fontSize: compact ? "0.78rem" : "0.88rem",
           fontWeight: "600",
           display: "flex",
           alignItems: "center",
@@ -165,9 +124,10 @@ function AtelierDropdown({ value, options, onChange, compact = false }) {
           {selectedOption?.label}
         </span>
         <ChevronDown
-          size={15}
-          color="#9960a8"
+          size={14}
+          color="#1c0700"
           style={{
+            opacity: 0.5,
             flexShrink: 0,
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
             transition: "transform 0.2s ease",
@@ -184,9 +144,9 @@ function AtelierDropdown({ value, options, onChange, compact = false }) {
             right: 0,
             minWidth: "160px",
             backgroundColor: "#fdf8e1",
-            border: "1px solid rgba(153, 96, 168, 0.35)",
+            border: "1px solid rgba(28, 7, 0, 0.14)",
             borderRadius: "14px",
-            boxShadow: "0 12px 30px rgba(28, 7, 0, 0.15)",
+            boxShadow: "0 12px 30px rgba(28, 7, 0, 0.12)",
             padding: "5px",
             zIndex: 130,
             display: "flex",
@@ -234,7 +194,7 @@ function AtelierDropdown({ value, options, onChange, compact = false }) {
   );
 }
 
-// --- Clickable Category Pill on Each Item ---
+// --- Subtle Neutral Clickable Category Pill on Each Item ---
 function CategoryPillPicker({ categoryId, categories, lang, onSelect, hint }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -259,12 +219,13 @@ function CategoryPillPicker({ categoryId, categories, lang, onSelect, hint }) {
         onClick={() => setOpen((o) => !o)}
         style={{
           fontSize: "0.7rem",
-          fontWeight: "800",
+          fontWeight: "700",
           padding: "3px 9px",
           borderRadius: "100px",
-          border: "1px solid rgba(28, 7, 0, 0.08)",
-          backgroundColor: current?.bg || "rgba(202, 175, 243, 0.28)",
-          color: current?.text || "#7b458a",
+          border: "1px solid rgba(28, 7, 0, 0.1)",
+          backgroundColor: "rgba(28, 7, 0, 0.04)",
+          color: "#1c0700",
+          opacity: 0.8,
           fontFamily: "Satoshi",
           cursor: "pointer",
           display: "inline-flex",
@@ -272,9 +233,9 @@ function CategoryPillPicker({ categoryId, categories, lang, onSelect, hint }) {
           gap: "4px",
         }}
       >
-        <Tag size={10} />
+        <Tag size={10} style={{ opacity: 0.55 }} />
         <span>{current ? current[lang] || current.en : categoryId}</span>
-        <ChevronDown size={11} style={{ opacity: 0.7 }} />
+        <ChevronDown size={11} style={{ opacity: 0.5 }} />
       </button>
 
       {open && (
@@ -285,9 +246,9 @@ function CategoryPillPicker({ categoryId, categories, lang, onSelect, hint }) {
             left: 0,
             minWidth: "165px",
             backgroundColor: "#fdf8e1",
-            border: "1px solid rgba(153, 96, 168, 0.35)",
+            border: "1px solid rgba(28, 7, 0, 0.14)",
             borderRadius: "12px",
-            boxShadow: "0 10px 25px rgba(28, 7, 0, 0.14)",
+            boxShadow: "0 10px 25px rgba(28, 7, 0, 0.12)",
             padding: "5px",
             zIndex: 95,
             display: "flex",
@@ -310,7 +271,7 @@ function CategoryPillPicker({ categoryId, categories, lang, onSelect, hint }) {
                   borderRadius: "8px",
                   border: "none",
                   backgroundColor: active
-                    ? "rgba(202, 175, 243, 0.3)"
+                    ? "rgba(202, 175, 243, 0.35)"
                     : "transparent",
                   color: "#1c0700",
                   fontFamily: "Satoshi",
@@ -379,10 +340,11 @@ function EditableTitle({ value, onSave, editHint }) {
         style={{
           ...inputStyle,
           padding: "4px 10px",
-          fontSize: "0.94rem",
+          fontSize: "0.92rem",
           fontWeight: "700",
-          backgroundColor: "rgba(255, 252, 227, 0.9)",
+          backgroundColor: "rgba(255, 252, 227, 0.95)",
           border: "1px solid #9960a8",
+          width: "100%",
           maxWidth: "280px",
         }}
       />
@@ -397,27 +359,32 @@ function EditableTitle({ value, onSave, editHint }) {
       style={{
         background: "none",
         border: "none",
-        padding: "2px 6px",
-        marginLeft: "-6px",
-        borderRadius: "8px",
+        padding: 0,
+        margin: 0,
+        borderRadius: "6px",
         cursor: "pointer",
         display: "inline-flex",
-        alignItems: "center",
+        alignItems: "baseline",
         gap: "6px",
         color: "#1c0700",
         fontFamily: "Satoshi",
         fontSize: "0.95rem",
         fontWeight: "700",
+        lineHeight: 1.3,
         textAlign: "left",
+        wordBreak: "break-word",
       }}
     >
       <span>{value}</span>
-      <Pencil size={12} style={{ opacity: 0.4, flexShrink: 0 }} />
+      <Pencil
+        size={12}
+        style={{ opacity: 0.35, flexShrink: 0, transform: "translateY(1px)" }}
+      />
     </button>
   );
 }
 
-// --- Spin-Free Quantity Stepper (No browser up/down arrows) ---
+// --- Minimal Spin-Free Quantity Stepper ---
 function QuantityStepper({ value, onChange, min = 0 }) {
   const [textVal, setTextVal] = useState(String(value ?? min));
 
@@ -437,31 +404,33 @@ function QuantityStepper({ value, onChange, min = 0 }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        backgroundColor: "rgba(255, 252, 227, 0.8)",
-        border: "1px solid rgba(28, 7, 0, 0.12)",
+        backgroundColor: "rgba(28, 7, 0, 0.04)",
+        border: "1px solid rgba(28, 7, 0, 0.1)",
         borderRadius: "100px",
-        padding: "3px",
+        padding: "3px 6px",
         gap: "2px",
+        height: "32px",
+        boxSizing: "border-box",
       }}
     >
       <button
         type="button"
         onClick={() => onChange(Math.max(min, Number(value || 0) - 1))}
         style={{
-          width: "26px",
-          height: "26px",
-          borderRadius: "50%",
+          width: "22px",
+          height: "22px",
           border: "none",
-          backgroundColor: "rgba(28, 7, 0, 0.06)",
+          background: "transparent",
           color: "#1c0700",
+          opacity: 0.55,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          flexShrink: 0,
+          padding: 0,
         }}
       >
-        <Minus size={13} />
+        <Minus size={12} />
       </button>
       <input
         type="text"
@@ -480,12 +449,12 @@ function QuantityStepper({ value, onChange, min = 0 }) {
           }
         }}
         style={{
-          width: "32px",
+          width: "28px",
           border: "none",
           background: "transparent",
           textAlign: "center",
           fontFamily: "Satoshi",
-          fontWeight: "700",
+          fontWeight: "800",
           fontSize: "0.86rem",
           color: "#1c0700",
           outline: "none",
@@ -496,26 +465,227 @@ function QuantityStepper({ value, onChange, min = 0 }) {
         type="button"
         onClick={() => onChange(Number(value || 0) + 1)}
         style={{
-          width: "26px",
-          height: "26px",
-          borderRadius: "50%",
+          width: "22px",
+          height: "22px",
           border: "none",
-          backgroundColor: "rgba(202, 175, 243, 0.35)",
+          background: "transparent",
           color: "#1c0700",
+          opacity: 0.55,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
-          flexShrink: 0,
+          padding: 0,
         }}
       >
-        <Plus size={13} />
+        <Plus size={12} />
       </button>
     </div>
   );
 }
 
-// --- Category Filter Tabs + Custom Category Creator ---
+// --- Click-to-Edit Stock Readout (Clean text by default, editable on tap) ---
+function InlineStockControl({ value, label, onChange }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value ?? 0));
+  const wrapperRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    setDraft(String(value ?? 0));
+  }, [value]);
+
+  useEffect(() => {
+    if (editing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [editing]);
+
+  const commit = (valStr = draft) => {
+    const parsed = parseInt(valStr, 10);
+    const valid = Number.isNaN(parsed) ? 0 : Math.max(0, parsed);
+    setDraft(String(valid));
+    setEditing(false);
+    if (valid !== value) onChange(valid);
+  };
+
+  useEffect(() => {
+    if (!editing) return;
+    const handleOutside = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
+        commit();
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [editing, draft, value]);
+
+  const isOut = Number(value || 0) === 0;
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          backgroundColor: "rgba(28, 7, 0, 0.04)",
+          border: isOut
+            ? "1px dashed rgba(28, 7, 0, 0.25)"
+            : "1px solid rgba(28, 7, 0, 0.08)",
+          borderRadius: "100px",
+          padding: "0 12px",
+          height: "34px",
+          boxSizing: "border-box",
+          cursor: "pointer",
+          fontFamily: "Satoshi",
+          color: "#1c0700",
+          flexShrink: 0,
+        }}
+      >
+        <span
+          style={{
+            fontSize: "0.74rem",
+            fontWeight: "600",
+            opacity: 0.55,
+          }}
+        >
+          {label}:
+        </span>
+        <span
+          style={{
+            fontSize: "0.94rem",
+            fontWeight: "900",
+            opacity: isOut ? 0.45 : 1,
+          }}
+        >
+          {value ?? 0}
+        </span>
+        <Pencil size={11} style={{ opacity: 0.35, marginLeft: "1px" }} />
+      </button>
+    );
+  }
+
+  const step = (delta) => {
+    const current = parseInt(draft, 10);
+    const next = Math.max(0, (Number.isNaN(current) ? 0 : current) + delta);
+    setDraft(String(next));
+  };
+
+  return (
+    <div
+      ref={wrapperRef}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "4px",
+        backgroundColor: "rgba(255, 252, 227, 0.95)",
+        border: "1.5px solid #9960a8",
+        borderRadius: "100px",
+        padding: "0 4px 0 6px",
+        height: "34px",
+        boxSizing: "border-box",
+        flexShrink: 0,
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => step(-1)}
+        style={{
+          width: "22px",
+          height: "22px",
+          border: "none",
+          background: "none",
+          color: "#1c0700",
+          opacity: 0.55,
+          cursor: "pointer",
+          padding: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Minus size={12} />
+      </button>
+
+      <input
+        ref={inputRef}
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+          if (e.key === "Escape") {
+            setDraft(String(value ?? 0));
+            setEditing(false);
+          }
+        }}
+        style={{
+          width: "30px",
+          border: "none",
+          background: "transparent",
+          textAlign: "center",
+          fontFamily: "Satoshi",
+          fontWeight: "900",
+          fontSize: "0.94rem",
+          color: "#1c0700",
+          outline: "none",
+          padding: 0,
+        }}
+      />
+
+      <button
+        type="button"
+        onClick={() => step(1)}
+        style={{
+          width: "22px",
+          height: "22px",
+          border: "none",
+          background: "none",
+          color: "#1c0700",
+          opacity: 0.55,
+          cursor: "pointer",
+          padding: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Plus size={12} />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => commit()}
+        style={{
+          width: "24px",
+          height: "24px",
+          borderRadius: "50%",
+          border: "none",
+          backgroundColor: "#4e5f28",
+          color: "#fffce3",
+          cursor: "pointer",
+          padding: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Check size={13} />
+      </button>
+    </div>
+  );
+}
+
+// --- Monochrome Category Filter Tabs + Custom Category Creator ---
 function CategoryFilterTabs({
   categories,
   activeFilter,
@@ -562,7 +732,7 @@ function CategoryFilterTabs({
             borderRadius: "100px",
             border:
               activeFilter === "all"
-                ? "1.5px solid #9960a8"
+                ? "1px solid transparent"
                 : "1px solid rgba(28, 7, 0, 0.1)",
             backgroundColor:
               activeFilter === "all" ? "#caaff3" : "rgba(28, 7, 0, 0.04)",
@@ -572,7 +742,6 @@ function CategoryFilterTabs({
             fontWeight: activeFilter === "all" ? "800" : "600",
             cursor: "pointer",
             whiteSpace: "nowrap",
-            flexShrink: 0,
           }}
         >
           {allLabel} ({items.length})
@@ -590,16 +759,18 @@ function CategoryFilterTabs({
                 padding: "6px 12px",
                 borderRadius: "100px",
                 border: isSelected
-                  ? "1.5px solid #9960a8"
+                  ? "1px solid transparent"
                   : "1px solid rgba(28, 7, 0, 0.1)",
-                backgroundColor: isSelected ? "#caaff3" : cat.bg,
-                color: isSelected ? "#1c0700" : cat.text,
+                backgroundColor: isSelected
+                  ? "#caaff3"
+                  : "rgba(28, 7, 0, 0.04)",
+                color: "#1c0700",
+                opacity: isSelected ? 1 : 0.78,
                 fontFamily: "Satoshi",
                 fontSize: "0.78rem",
-                fontWeight: isSelected ? "800" : "700",
+                fontWeight: isSelected ? "800" : "600",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
-                flexShrink: 0,
               }}
             >
               {cat[lang] || cat.en} ({count})
@@ -613,9 +784,10 @@ function CategoryFilterTabs({
           style={{
             padding: "6px 11px",
             borderRadius: "100px",
-            border: "1px dashed rgba(78, 95, 40, 0.45)",
+            border: "1px dashed rgba(28, 7, 0, 0.22)",
             backgroundColor: "transparent",
-            color: "#4e5f28",
+            color: "#1c0700",
+            opacity: 0.65,
             fontFamily: "Satoshi",
             fontSize: "0.76rem",
             fontWeight: "700",
@@ -624,7 +796,6 @@ function CategoryFilterTabs({
             alignItems: "center",
             gap: "4px",
             whiteSpace: "nowrap",
-            flexShrink: 0,
           }}
         >
           {adding ? <X size={12} /> : <Plus size={12} />}
@@ -639,8 +810,8 @@ function CategoryFilterTabs({
             marginTop: "8px",
             padding: "10px 12px",
             borderRadius: "14px",
-            backgroundColor: "rgba(202, 175, 243, 0.14)",
-            border: "1px solid rgba(153, 96, 168, 0.25)",
+            backgroundColor: "rgba(28, 7, 0, 0.03)",
+            border: "1px solid rgba(28, 7, 0, 0.1)",
             display: "flex",
             flexWrap: "wrap",
             gap: "8px",
@@ -760,9 +931,9 @@ function InlineItemCreator({
       onSubmit={handleSubmit}
       style={{
         padding: isMobile ? "1rem" : "1.2rem",
-        borderRadius: "18px",
-        backgroundColor: "rgba(202, 175, 243, 0.14)",
-        border: "1.5px solid rgba(153, 96, 168, 0.35)",
+        borderRadius: "16px",
+        backgroundColor: "#fefce6",
+        border: "1px solid rgba(28, 7, 0, 0.12)",
         marginBottom: "1.2rem",
         display: "flex",
         flexDirection: "column",
@@ -779,11 +950,12 @@ function InlineItemCreator({
       >
         <span
           style={{
-            fontSize: "0.78rem",
+            fontSize: "0.75rem",
             fontWeight: "900",
             textTransform: "uppercase",
             letterSpacing: "0.06em",
-            color: "#9960a8",
+            color: "#1c0700",
+            opacity: 0.65,
           }}
         >
           {labels.formTitle}
@@ -824,7 +996,7 @@ function InlineItemCreator({
             style={{
               ...inputStyle,
               padding: "0.7rem 0.9rem",
-              backgroundColor: "#fefce6",
+              backgroundColor: "rgba(255, 252, 227, 0.8)",
             }}
           />
         </div>
@@ -841,8 +1013,8 @@ function InlineItemCreator({
       <div
         style={{
           display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-end",
+          flexDirection: isMobile ? "column" : "row",
+          alignItems: isMobile ? "stretch" : "flex-end",
           justifyContent: "space-between",
           gap: "12px",
         }}
@@ -852,7 +1024,8 @@ function InlineItemCreator({
             display: "flex",
             flexWrap: "wrap",
             alignItems: "flex-end",
-            gap: "14px",
+            justifyContent: "space-between",
+            gap: "12px",
           }}
         >
           <div>
@@ -914,6 +1087,8 @@ function InlineItemCreator({
           type="submit"
           disabled={saving}
           style={{
+            width: isMobile ? "100%" : "auto",
+            justifyContent: "center",
             padding: "0.72rem 1.35rem",
             borderRadius: "100px",
             border: "none",
@@ -926,7 +1101,6 @@ function InlineItemCreator({
             display: "inline-flex",
             alignItems: "center",
             gap: "6px",
-            marginLeft: "auto",
           }}
         >
           {saving ? (
@@ -948,7 +1122,7 @@ function InlineItemCreator({
             gap: "12px",
             alignItems: "flex-end",
             paddingTop: "10px",
-            borderTop: "1px dashed rgba(153, 96, 168, 0.3)",
+            borderTop: "1px dashed rgba(28, 7, 0, 0.12)",
           }}
         >
           <div style={{ flex: "1 1 180px", maxWidth: "260px" }}>
@@ -1017,7 +1191,7 @@ export default function InventoryTab({
       newFridgeFormTitle: "New Fridge Item",
       itemNameLabel: "Item Name",
       itemNamePlaceholder: "e.g., Stoneware Clay G&S 254 (10kg)",
-      fridgeItemPlaceholder: "e.g., Oat Milk Barista (1L)",
+      fridgeItemPlaceholder: "e.g., Sparkling Water (6x 1L)",
       categoryLabel: "Category",
       allCategories: "All",
       addCategoryBtn: "Category",
@@ -1034,7 +1208,7 @@ export default function InventoryTab({
       customDaysLabel: "Every X Days",
       saveItemBtn: "Save Item",
       inStock: "Stock",
-      inFridge: "In Fridge",
+      inFridge: "Stock",
       onShoppingList: "On list",
       addToListBtn: "To List",
       autoBadge: "Auto",
@@ -1064,7 +1238,7 @@ export default function InventoryTab({
       maybeLater: "Maybe Later",
       placeholderShoppingTitle: "Brush-On Transparent Glaze",
       placeholderInventoryTitle: "Stoneware Clay 10kg Pack",
-      placeholderFridgeTitle: "Oat Milk Barista",
+      placeholderFridgeTitle: "Sparkling Water (6x 1L)",
       deleteConfirm: "Remove this item?",
     },
     de: {
@@ -1090,7 +1264,7 @@ export default function InventoryTab({
       newFridgeFormTitle: "Neuer Kühlschrank-Artikel",
       itemNameLabel: "Artikelname",
       itemNamePlaceholder: "z.B. Steinzeugton G&S 254 (10kg)",
-      fridgeItemPlaceholder: "z.B. Hafermilch Barista (1L)",
+      fridgeItemPlaceholder: "z.B. Sprudelwasser (6x 1L)",
       categoryLabel: "Kategorie",
       allCategories: "Alle",
       addCategoryBtn: "Kategorie",
@@ -1107,7 +1281,7 @@ export default function InventoryTab({
       customDaysLabel: "Alle X Tage",
       saveItemBtn: "Artikel speichern",
       inStock: "Bestand",
-      inFridge: "Im Kühlschrank",
+      inFridge: "Bestand",
       onShoppingList: "Auf Liste",
       addToListBtn: "Auf Liste",
       autoBadge: "Auto",
@@ -1137,7 +1311,7 @@ export default function InventoryTab({
       maybeLater: "Später vielleicht",
       placeholderShoppingTitle: "Transparentglasur zum Pinseln",
       placeholderInventoryTitle: "Steinzeugton 10kg Paket",
-      placeholderFridgeTitle: "Hafermilch Barista",
+      placeholderFridgeTitle: "Sprudelwasser (6x 1L)",
       deleteConfirm: "Diesen Artikel entfernen?",
     },
   }[lang];
@@ -1176,8 +1350,10 @@ export default function InventoryTab({
   const [quickTitle, setQuickTitle] = useState("");
   const [quickAmount, setQuickAmount] = useState(1);
 
-  // --- Per-Inventory-Row Chosen Amount to Add ---
+  // --- Per-Inventory-Row Chosen Amount, Open Picker & Options Drawer ---
   const [addAmounts, setAddAmounts] = useState({});
+  const [addingToListId, setAddingToListId] = useState(null);
+  const [expandedItemId, setExpandedItemId] = useState(null);
 
   // --- Shopping Abo & Modal State ---
   const profileEmail = adminData?.email || user?.email || "";
@@ -1190,7 +1366,10 @@ export default function InventoryTab({
   const [isAboModalOpen, setIsAboModalOpen] = useState(false);
 
   const studioCategories = [...DEFAULT_STUDIO_CATEGORIES, ...customStudioCats];
-  const fridgeCategories = [...DEFAULT_FRIDGE_CATEGORIES, ...customFridgeCats];
+  const fridgeCategories = [
+    ...DEFAULT_FRIDGE_CATEGORIES,
+    ...customFridgeCats.filter((c) => c.id !== "milk"),
+  ];
 
   const studioCategoryOptions = studioCategories.map((c) => ({
     value: c.id,
@@ -1206,7 +1385,7 @@ export default function InventoryTab({
     setTimeout(() => setStatusToast(""), 3000);
   };
 
-  // 1. Seed initial placeholder items once
+  // 1. Seed initial placeholder items once (No milk references)
   useEffect(() => {
     const ensurePlaceholderSeed = async () => {
       try {
@@ -1230,8 +1409,8 @@ export default function InventoryTab({
           const fridgeDoc = await addDoc(collection(db, "studio_inventory"), {
             title: TEXT.placeholderFridgeTitle,
             section: "fridge",
-            category: "milk",
-            stock: 3,
+            category: "drinks",
+            stock: 2,
             restockMode: "manual",
             scheduleFrequency: "weekly",
             customDays: 7,
@@ -1258,8 +1437,8 @@ export default function InventoryTab({
           const fridgeDoc = await addDoc(collection(db, "studio_inventory"), {
             title: TEXT.placeholderFridgeTitle,
             section: "fridge",
-            category: "milk",
-            stock: 3,
+            category: "drinks",
+            stock: 2,
             restockMode: "manual",
             scheduleFrequency: "weekly",
             customDays: 7,
@@ -1271,6 +1450,26 @@ export default function InventoryTab({
             { fridgeSeeded: true, sampleFridgeId: fridgeDoc.id },
             { merge: true },
           );
+        } else if (initData.sampleFridgeId && !initData.milkSampleReplaced) {
+          // Clean up previously seeded Oat Milk sample if untouched
+          const sampleRef = doc(
+            db,
+            "studio_inventory",
+            initData.sampleFridgeId,
+          );
+          const sampleSnap = await getDoc(sampleRef);
+          if (
+            sampleSnap.exists() &&
+            (sampleSnap.data().category === "milk" ||
+              (sampleSnap.data().title || "").toLowerCase().includes("milk") ||
+              (sampleSnap.data().title || "").toLowerCase().includes("milch"))
+          ) {
+            await updateDoc(sampleRef, {
+              title: TEXT.placeholderFridgeTitle,
+              category: "drinks",
+            });
+          }
+          await setDoc(initRef, { milkSampleReplaced: true }, { merge: true });
         }
       } catch (err) {
         console.error("Error checking inventory seed:", err);
@@ -1328,7 +1527,6 @@ export default function InventoryTab({
             if (data.lang) setAboLang(data.lang);
             localStorage.setItem(promptKey, "true");
           } else if (!localStorage.getItem(promptKey)) {
-            // Show Shopping Abo popup once on first visit
             setIsAboModalOpen(true);
             localStorage.setItem(promptKey, "true");
           }
@@ -1355,8 +1553,6 @@ export default function InventoryTab({
       id: slug,
       en: enLabel,
       de: deLabel,
-      bg: "rgba(153, 96, 168, 0.16)",
-      text: "#7b458a",
     };
     await setDoc(
       doc(db, "settings", "studio_inventory_categories"),
@@ -1462,6 +1658,7 @@ export default function InventoryTab({
         });
       }
       setAddAmounts((prev) => ({ ...prev, [invItem.id]: 1 }));
+      setAddingToListId(null);
     } catch (err) {
       console.error("Error adding item to shopping list:", err);
     }
@@ -1573,8 +1770,8 @@ export default function InventoryTab({
   const fridgeItems = inventoryItems.filter((i) => i.section === "fridge");
 
   const visibleStudioItems = studioItems.filter((i) => {
-    const matchesCat =
-      studioFilter === "all" || (i.category || "supplies") === studioFilter;
+    const itemCat = i.category || "supplies";
+    const matchesCat = studioFilter === "all" || itemCat === studioFilter;
     const matchesQuery =
       !normalizedSearch ||
       (i.title || "").toLowerCase().includes(normalizedSearch);
@@ -1582,8 +1779,9 @@ export default function InventoryTab({
   });
 
   const visibleFridgeItems = fridgeItems.filter((i) => {
-    const matchesCat =
-      fridgeFilter === "all" || (i.category || "drinks") === fridgeFilter;
+    const itemCat =
+      !i.category || i.category === "milk" ? "drinks" : i.category;
+    const matchesCat = fridgeFilter === "all" || itemCat === fridgeFilter;
     const matchesQuery =
       !normalizedSearch ||
       (i.title || "").toLowerCase().includes(normalizedSearch);
@@ -1593,19 +1791,27 @@ export default function InventoryTab({
   const activeFreqLabel =
     FREQUENCY_OPTIONS.find((f) => f.value === aboFreq)?.label || aboFreq;
 
-  // --- Compact Inventory Item Row/Card ---
+  // --- Clean Inventory Item Card (1 Row Desktop / 2 Rows Mobile + Collapsible Options) ---
   const renderInventoryCard = (inv, categoriesList, stockLabel) => {
     const linkedOnList = shoppingItems.find(
       (s) => s.inventoryItemId === inv.id,
     );
     const chosenAmount = addAmounts[inv.id] ?? 1;
-    const fallbackCat = inv.section === "fridge" ? "drinks" : "supplies";
+    const isPickingQty = addingToListId === inv.id;
+    const isExpanded = expandedItemId === inv.id;
+    const isAuto = inv.restockMode === "schedule";
+    const resolvedCategory =
+      !inv.category || inv.category === "milk"
+        ? inv.section === "fridge"
+          ? "drinks"
+          : "supplies"
+        : inv.category;
 
     return (
       <div
         key={inv.id}
         style={{
-          padding: isMobile ? "0.95rem 1rem" : "1rem 1.2rem",
+          padding: isMobile ? "0.9rem 1rem" : "0.8rem 1.1rem",
           borderRadius: "16px",
           backgroundColor: "#fefce6",
           border: "1px solid rgba(28, 7, 0, 0.08)",
@@ -1614,154 +1820,285 @@ export default function InventoryTab({
           gap: "10px",
         }}
       >
-        {/* Top line: Title + Category Pill + On-List Tag + Delete */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            gap: "8px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              flexWrap: "wrap",
-              flex: 1,
-            }}
-          >
-            <EditableTitle
-              value={inv.title}
-              editHint={TEXT.editTitleHint}
-              onSave={(val) => handleUpdateInventoryTitle(inv, val)}
-            />
-
-            <CategoryPillPicker
-              categoryId={inv.category || fallbackCat}
-              categories={categoriesList}
-              lang={lang}
-              hint={TEXT.changeCategoryHint}
-              onSelect={(catId) => handleUpdateItemCategory(inv, catId)}
-            />
-
-            {linkedOnList && (
-              <span
-                style={{
-                  fontSize: "0.7rem",
-                  fontWeight: "800",
-                  padding: "3px 9px",
-                  borderRadius: "100px",
-                  backgroundColor: "rgba(153, 96, 168, 0.16)",
-                  color: "#9960a8",
-                }}
-              >
-                {TEXT.onShoppingList}: {linkedOnList.amount}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm(TEXT.deleteConfirm)) {
-                deleteDoc(doc(db, "studio_inventory", inv.id));
-              }
-            }}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#ff4d4d",
-              opacity: 0.5,
-              cursor: "pointer",
-              padding: "3px",
-              flexShrink: 0,
-            }}
-          >
-            <Trash2 size={15} />
-          </button>
-        </div>
-
-        {/* Bottom line: Stock + Mode Pill on Left | Add-to-List Action on Right */}
+        {/* Main Layout: Single Row on Desktop, Two Clean Rows on Mobile */}
         <div
           style={{
             display: "flex",
             flexDirection: isMobile ? "column" : "row",
             alignItems: isMobile ? "stretch" : "center",
             justifyContent: "space-between",
-            gap: "10px",
-            paddingTop: "8px",
-            borderTop: "1px dashed rgba(28, 7, 0, 0.08)",
+            gap: isMobile ? "10px" : "16px",
           }}
         >
+          {/* Title + Inline Category Tag (+ Subtle Auto/On-List indicators) */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              justifyContent: isMobile ? "space-between" : "flex-start",
+              justifyContent: "space-between",
               gap: "8px",
-              flexWrap: "wrap",
+              flex: 1,
+              minWidth: 0,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span
-                style={{
-                  fontSize: "0.72rem",
-                  fontWeight: "800",
-                  textTransform: "uppercase",
-                  opacity: 0.5,
-                }}
-              >
-                {stockLabel}:
-              </span>
-              <QuantityStepper
-                min={0}
-                value={inv.stock ?? 0}
-                onChange={(val) =>
-                  updateDoc(doc(db, "studio_inventory", inv.id), {
-                    stock: val,
-                  })
-                }
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap",
+                minWidth: 0,
+              }}
+            >
+              <EditableTitle
+                value={inv.title}
+                editHint={TEXT.editTitleHint}
+                onSave={(val) => handleUpdateInventoryTitle(inv, val)}
               />
+
+              <CategoryPillPicker
+                categoryId={resolvedCategory}
+                categories={categoriesList}
+                lang={lang}
+                hint={TEXT.changeCategoryHint}
+                onSelect={(catId) => handleUpdateItemCategory(inv, catId)}
+              />
+
+              {isAuto && (
+                <span
+                  title={`${TEXT.autoBadge} (+${inv.autoAmount || 1})`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "3px",
+                    fontSize: "0.68rem",
+                    fontWeight: "700",
+                    opacity: 0.55,
+                  }}
+                >
+                  <CalendarClock size={12} />
+                  <span>+{inv.autoAmount || 1}</span>
+                </span>
+              )}
+
+              {linkedOnList && (
+                <span
+                  style={{
+                    fontSize: "0.68rem",
+                    fontWeight: "800",
+                    padding: "2px 8px",
+                    borderRadius: "100px",
+                    backgroundColor: "rgba(202, 175, 243, 0.3)",
+                    color: "#1c0700",
+                  }}
+                >
+                  {TEXT.onShoppingList}: {linkedOnList.amount}
+                </span>
+              )}
             </div>
 
+            {isMobile && (
+              <button
+                type="button"
+                onClick={() => setExpandedItemId(isExpanded ? null : inv.id)}
+                style={{
+                  background: isExpanded
+                    ? "rgba(28, 7, 0, 0.08)"
+                    : "transparent",
+                  border: "none",
+                  borderRadius: "8px",
+                  color: "#1c0700",
+                  opacity: isExpanded ? 0.9 : 0.45,
+                  cursor: "pointer",
+                  padding: "4px",
+                  display: "flex",
+                  flexShrink: 0,
+                }}
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            )}
+          </div>
+
+          {/* Action Row: Stock Control + "+ To List" (+ Desktop Options Button) */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              flexShrink: 0,
+            }}
+          >
+            <InlineStockControl
+              value={inv.stock ?? 0}
+              label={stockLabel}
+              onChange={(val) =>
+                updateDoc(doc(db, "studio_inventory", inv.id), {
+                  stock: val,
+                })
+              }
+            />
+
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              {isPickingQty ? (
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    backgroundColor: "rgba(202, 175, 243, 0.18)",
+                    padding: "2px 4px",
+                    borderRadius: "100px",
+                    border: "1px solid rgba(28, 7, 0, 0.1)",
+                  }}
+                >
+                  <QuantityStepper
+                    min={1}
+                    value={chosenAmount}
+                    onChange={(val) =>
+                      setAddAmounts((prev) => ({ ...prev, [inv.id]: val }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleAddFromInventoryToList(inv)}
+                    style={{
+                      height: "30px",
+                      padding: "0 11px",
+                      borderRadius: "100px",
+                      border: "none",
+                      backgroundColor: "#caaff3",
+                      color: "#1c0700",
+                      fontFamily: "Satoshi",
+                      fontWeight: "800",
+                      fontSize: "0.75rem",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <Check size={13} />
+                    <span>{TEXT.addQuickBtn}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAddingToListId(null)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#1c0700",
+                      opacity: 0.45,
+                      cursor: "pointer",
+                      padding: "4px",
+                      display: "flex",
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAddingToListId(inv.id)}
+                  style={{
+                    height: "34px",
+                    padding: "0 14px",
+                    borderRadius: "100px",
+                    border: "1px solid rgba(28, 7, 0, 0.1)",
+                    backgroundColor: "rgba(202, 175, 243, 0.28)",
+                    color: "#1c0700",
+                    fontFamily: "Satoshi",
+                    fontWeight: "800",
+                    fontSize: "0.78rem",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <ShoppingCart size={13} />
+                  <span>+ {TEXT.addToListBtn}</span>
+                </button>
+              )}
+
+              {!isMobile && (
+                <button
+                  type="button"
+                  onClick={() => setExpandedItemId(isExpanded ? null : inv.id)}
+                  style={{
+                    background: isExpanded
+                      ? "rgba(28, 7, 0, 0.08)"
+                      : "transparent",
+                    border: "none",
+                    borderRadius: "8px",
+                    color: "#1c0700",
+                    opacity: isExpanded ? 0.9 : 0.4,
+                    cursor: "pointer",
+                    padding: "6px",
+                    display: "flex",
+                  }}
+                >
+                  <MoreHorizontal size={17} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Collapsible Options Drawer (Restock Rule + Schedule + Delete) */}
+        {isExpanded && (
+          <div
+            style={{
+              paddingTop: "10px",
+              borderTop: "1px dashed rgba(28, 7, 0, 0.1)",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "10px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => handleToggleItemMode(inv)}
                 style={{
-                  padding: "5px 10px",
+                  padding: "6px 12px",
                   borderRadius: "100px",
                   border: "1px solid rgba(28, 7, 0, 0.1)",
-                  backgroundColor:
-                    inv.restockMode === "schedule"
-                      ? "rgba(78, 95, 40, 0.16)"
-                      : "rgba(28, 7, 0, 0.04)",
-                  color: inv.restockMode === "schedule" ? "#4e5f28" : "#1c0700",
+                  backgroundColor: isAuto
+                    ? "rgba(202, 175, 243, 0.28)"
+                    : "rgba(28, 7, 0, 0.04)",
+                  color: "#1c0700",
                   fontFamily: "Satoshi",
                   fontSize: "0.74rem",
                   fontWeight: "700",
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: "5px",
                 }}
               >
-                {inv.restockMode === "schedule" ? (
-                  <CalendarClock size={12} />
-                ) : (
-                  <RefreshCw size={11} />
-                )}
+                {isAuto ? <CalendarClock size={12} /> : <RefreshCw size={11} />}
                 <span>
-                  {inv.restockMode === "schedule"
+                  {isAuto
                     ? `${TEXT.autoBadge} (+${inv.autoAmount || 1})`
                     : TEXT.manualBadge}
                 </span>
               </button>
 
-              {inv.restockMode === "schedule" && (
-                <div style={{ minWidth: "135px" }}>
+              {isAuto && (
+                <div style={{ minWidth: "155px" }}>
                   <AtelierDropdown
                     value={inv.scheduleFrequency || "monthly"}
                     options={FREQUENCY_OPTIONS}
@@ -1771,54 +2108,34 @@ export default function InventoryTab({
                 </div>
               )}
             </div>
-          </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "8px",
-              backgroundColor: "rgba(202, 175, 243, 0.14)",
-              padding: isMobile ? "6px 8px" : "4px 6px 4px 8px",
-              borderRadius: isMobile ? "14px" : "100px",
-              width: isMobile ? "100%" : "auto",
-              boxSizing: "border-box",
-            }}
-          >
-            <QuantityStepper
-              min={1}
-              value={chosenAmount}
-              onChange={(val) =>
-                setAddAmounts((prev) => ({ ...prev, [inv.id]: val }))
-              }
-            />
             <button
               type="button"
-              onClick={() => handleAddFromInventoryToList(inv)}
+              onClick={() => {
+                if (window.confirm(TEXT.deleteConfirm)) {
+                  deleteDoc(doc(db, "studio_inventory", inv.id));
+                }
+              }}
               style={{
-                flex: isMobile ? 1 : "unset",
-                justifyContent: "center",
-                padding: isMobile ? "8px 14px" : "6px 13px",
-                borderRadius: "100px",
+                background: "none",
                 border: "none",
-                backgroundColor: "#caaff3",
-                color: "#1c0700",
-                fontFamily: "Satoshi",
-                fontWeight: "800",
-                fontSize: "0.78rem",
+                color: "#c93b3b",
+                opacity: 0.75,
                 cursor: "pointer",
+                padding: "4px 8px",
+                fontFamily: "Satoshi",
+                fontSize: "0.75rem",
+                fontWeight: "700",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "5px",
-                whiteSpace: "nowrap",
+                gap: "4px",
               }}
             >
-              <ShoppingCart size={13} />
-              <span>{TEXT.addToListBtn}</span>
+              <Trash2 size={13} />
+              <span>{lang === "de" ? "Entfernen" : "Delete"}</span>
             </button>
           </div>
-        </div>
+        )}
       </div>
     );
   };
@@ -1844,7 +2161,7 @@ export default function InventoryTab({
         margin: "0 auto",
         display: "flex",
         flexDirection: "column",
-        gap: "1.5rem",
+        gap: "1.4rem",
       }}
     >
       {/* Floating feedback toast */}
@@ -1878,28 +2195,36 @@ export default function InventoryTab({
       <div
         style={{
           ...formCardStyle,
-          padding: isMobile ? "1.2rem" : "1.6rem",
+          padding: isMobile ? "1.15rem" : "1.6rem",
           backgroundColor: "#fdf8e1",
-          border: "2px solid rgba(202, 175, 243, 0.45)",
+          border: "1.5px solid rgba(202, 175, 243, 0.5)",
         }}
       >
         <div style={{ marginBottom: "1rem" }}>
-          <div style={{ ...sectionTitleStyle, marginBottom: "4px" }}>
-            <ShoppingCart size={18} color="#9960a8" />
+          <div
+            style={{
+              ...sectionTitleStyle,
+              marginBottom: "4px",
+              fontSize: isMobile ? "0.82rem" : "0.9rem",
+              letterSpacing: isMobile ? "0.06rem" : "0.1rem",
+            }}
+          >
+            <ShoppingCart size={17} color="#9960a8" style={{ flexShrink: 0 }} />
             <span>{TEXT.shoppingTitle}</span>
             <span
               style={{
-                backgroundColor: "#9960a8",
-                color: "#fffce3",
+                backgroundColor: "#caaff3",
+                color: "#1c0700",
                 borderRadius: "100px",
-                padding: "2px 10px",
-                fontSize: "0.75rem",
+                padding: "2px 9px",
+                fontSize: "0.74rem",
+                fontWeight: "800",
               }}
             >
               {shoppingItems.length}
             </span>
           </div>
-          <p style={{ margin: 0, fontSize: "0.8rem", opacity: 0.65 }}>
+          <p style={{ margin: 0, fontSize: "0.8rem", opacity: 0.6 }}>
             {TEXT.shoppingSubtitle}
           </p>
         </div>
@@ -1909,12 +2234,12 @@ export default function InventoryTab({
             style={{
               padding: "1.1rem",
               borderRadius: "14px",
-              backgroundColor: "rgba(78, 95, 40, 0.08)",
-              border: "1px dashed rgba(78, 95, 40, 0.3)",
+              backgroundColor: "rgba(28, 7, 0, 0.03)",
+              border: "1px dashed rgba(28, 7, 0, 0.15)",
               textAlign: "center",
-              fontSize: "0.86rem",
+              fontSize: "0.85rem",
               fontWeight: "600",
-              color: "#4e5f28",
+              opacity: 0.7,
               marginBottom: "1rem",
             }}
           >
@@ -1942,41 +2267,40 @@ export default function InventoryTab({
                   key={item.id}
                   style={{
                     display: "flex",
-                    alignItems: "center",
+                    flexDirection: isMobile ? "column" : "row",
+                    alignItems: isMobile ? "stretch" : "center",
                     justifyContent: "space-between",
-                    flexWrap: "wrap",
-                    gap: "10px",
-                    padding: "10px 14px",
+                    gap: isMobile ? "10px" : "12px",
+                    padding: isMobile ? "10px 12px" : "10px 14px",
                     borderRadius: "14px",
-                    backgroundColor: isChecking
-                      ? "rgba(78, 95, 40, 0.15)"
-                      : "#fefce6",
+                    backgroundColor: "#fefce6",
                     border: "1px solid rgba(28, 7, 0, 0.08)",
-                    opacity: isChecking ? 0.6 : 1,
+                    opacity: isChecking ? 0.5 : 1,
                     transition: "all 0.2s ease",
                   }}
                 >
+                  {/* Top/Left: Check circle aligned cleanly with title */}
                   <div
                     style={{
                       display: "flex",
-                      alignItems: "center",
+                      alignItems: "flex-start",
                       gap: "10px",
-                      flex: "1 1 180px",
+                      flex: 1,
+                      minWidth: 0,
                     }}
                   >
                     <button
                       type="button"
                       onClick={() => handleCheckOffBought(item)}
                       style={{
-                        width: "26px",
-                        height: "26px",
+                        width: "24px",
+                        height: "24px",
+                        marginTop: "1px",
                         borderRadius: "50%",
                         border: isChecking
                           ? "2px solid #4e5f28"
                           : "2px solid #9960a8",
-                        backgroundColor: isChecking
-                          ? "#4e5f28"
-                          : "rgba(202, 175, 243, 0.18)",
+                        backgroundColor: isChecking ? "#4e5f28" : "transparent",
                         color: "#fffce3",
                         display: "flex",
                         alignItems: "center",
@@ -1985,15 +2309,16 @@ export default function InventoryTab({
                         flexShrink: 0,
                       }}
                     >
-                      {isChecking && <Check size={15} />}
+                      {isChecking && <Check size={14} />}
                     </button>
 
                     <div
                       style={{
                         display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        flexWrap: "wrap",
+                        flexDirection: "column",
+                        gap: "4px",
+                        flex: 1,
+                        minWidth: 0,
                       }}
                     >
                       <EditableTitle
@@ -2002,48 +2327,63 @@ export default function InventoryTab({
                         onSave={(val) => handleUpdateShoppingTitle(item, val)}
                       />
 
-                      {isFridgeItem && (
-                        <span
+                      {(isFridgeItem || catObj) && (
+                        <div
                           style={{
-                            fontSize: "0.66rem",
-                            fontWeight: "800",
-                            padding: "2px 8px",
-                            borderRadius: "100px",
-                            backgroundColor: "rgba(78, 95, 40, 0.15)",
-                            color: "#4e5f28",
-                            display: "inline-flex",
+                            display: "flex",
                             alignItems: "center",
-                            gap: "4px",
+                            gap: "5px",
+                            flexWrap: "wrap",
                           }}
                         >
-                          <Coffee size={10} />
-                          {TEXT.fridgeTag}
-                        </span>
-                      )}
+                          {isFridgeItem && (
+                            <span
+                              style={{
+                                fontSize: "0.66rem",
+                                fontWeight: "700",
+                                padding: "2px 8px",
+                                borderRadius: "100px",
+                                backgroundColor: "rgba(28, 7, 0, 0.05)",
+                                color: "#1c0700",
+                                opacity: 0.75,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "4px",
+                              }}
+                            >
+                              <Coffee size={10} />
+                              {TEXT.fridgeTag}
+                            </span>
+                          )}
 
-                      {catObj && (
-                        <span
-                          style={{
-                            fontSize: "0.66rem",
-                            fontWeight: "800",
-                            padding: "2px 8px",
-                            borderRadius: "100px",
-                            backgroundColor: catObj.bg,
-                            color: catObj.text,
-                          }}
-                        >
-                          {catObj[lang] || catObj.en}
-                        </span>
+                          {catObj && (
+                            <span
+                              style={{
+                                fontSize: "0.66rem",
+                                fontWeight: "700",
+                                padding: "2px 8px",
+                                borderRadius: "100px",
+                                backgroundColor: "rgba(28, 7, 0, 0.05)",
+                                color: "#1c0700",
+                                opacity: 0.75,
+                              }}
+                            >
+                              {catObj[lang] || catObj.en}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
 
+                  {/* Bottom/Right: Stepper + Delete aligned cleanly */}
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: "8px",
-                      marginLeft: "auto",
+                      justifyContent: isMobile ? "space-between" : "flex-end",
+                      paddingLeft: isMobile ? "34px" : 0,
+                      gap: "10px",
                     }}
                   >
                     <QuantityStepper
@@ -2059,16 +2399,16 @@ export default function InventoryTab({
                         deleteDoc(doc(db, "studio_shopping_list", item.id))
                       }
                       style={{
-                        background: "rgba(255, 77, 77, 0.1)",
+                        background: "none",
                         border: "none",
-                        color: "#ff4d4d",
-                        borderRadius: "9px",
-                        padding: "6px",
+                        color: "#1c0700",
+                        opacity: 0.35,
+                        padding: "4px",
                         cursor: "pointer",
                         display: "flex",
                       }}
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
                 </div>
@@ -2117,7 +2457,9 @@ export default function InventoryTab({
             <button
               type="submit"
               style={{
-                padding: "0.65rem 1.2rem",
+                flex: isMobile ? 1 : "unset",
+                justifyContent: "center",
+                padding: "0.6rem 1.25rem",
                 borderRadius: "100px",
                 border: "none",
                 backgroundColor: "#caaff3",
@@ -2147,7 +2489,7 @@ export default function InventoryTab({
           display: "flex",
           flexDirection: isMobile ? "column" : "row",
           gap: "10px",
-          alignItems: isMobile ? "stretch" : "center",
+          alignItems: "stretch",
           justifyContent: "space-between",
         }}
       >
@@ -2246,13 +2588,13 @@ export default function InventoryTab({
       </div>
 
       {/* =================================================================== */}
-      {/* 3. STUDIO INVENTORY (WITH INLINE EXPANDABLE CREATOR)                */}
+      {/* 3. STUDIO INVENTORY                                                 */}
       {/* =================================================================== */}
       {(sectionView === "all" || sectionView === "studio") && (
         <div
           style={{
             ...formCardStyle,
-            padding: isMobile ? "1.2rem" : "1.6rem",
+            padding: isMobile ? "1.15rem" : "1.6rem",
           }}
         >
           <div
@@ -2268,19 +2610,23 @@ export default function InventoryTab({
               style={{
                 ...sectionTitleStyle,
                 marginBottom: 0,
-                fontSize: isMobile ? "0.78rem" : "0.9rem",
+                fontSize: isMobile ? "0.8rem" : "0.9rem",
                 letterSpacing: isMobile ? "0.05rem" : "0.1rem",
               }}
             >
-              <Package size={17} color="#4e5f28" style={{ flexShrink: 0 }} />
+              <Package
+                size={17}
+                color="#1c0700"
+                style={{ opacity: 0.7, flexShrink: 0 }}
+              />
               <span>{TEXT.inventoryTitle}</span>
               <span
                 style={{
-                  backgroundColor: "rgba(78, 95, 40, 0.15)",
-                  color: "#4e5f28",
+                  backgroundColor: "rgba(28, 7, 0, 0.07)",
+                  color: "#1c0700",
                   borderRadius: "100px",
-                  padding: "2px 10px",
-                  fontSize: "0.75rem",
+                  padding: "2px 9px",
+                  fontSize: "0.73rem",
                 }}
               >
                 {studioItems.length}
@@ -2291,7 +2637,7 @@ export default function InventoryTab({
               type="button"
               onClick={() => setShowAddStudio((v) => !v)}
               style={{
-                padding: "7px 14px",
+                padding: "7px 13px",
                 borderRadius: "100px",
                 border: "none",
                 backgroundColor: showAddStudio
@@ -2300,14 +2646,15 @@ export default function InventoryTab({
                 color: showAddStudio ? "#1c0700" : "#fffce3",
                 fontFamily: "Satoshi",
                 fontWeight: "800",
-                fontSize: "0.8rem",
+                fontSize: "0.78rem",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
+                flexShrink: 0,
               }}
             >
-              {showAddStudio ? <X size={14} /> : <Plus size={15} />}
+              {showAddStudio ? <X size={14} /> : <Plus size={14} />}
               <span>
                 {showAddStudio ? TEXT.closeToggle : TEXT.addItemToggle}
               </span>
@@ -2387,7 +2734,7 @@ export default function InventoryTab({
         <div
           style={{
             ...formCardStyle,
-            padding: isMobile ? "1.2rem" : "1.6rem",
+            padding: isMobile ? "1.15rem" : "1.6rem",
           }}
         >
           <div
@@ -2399,36 +2746,38 @@ export default function InventoryTab({
               marginBottom: "1rem",
             }}
           >
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div
+            <div
+              style={{
+                ...sectionTitleStyle,
+                marginBottom: 0,
+                fontSize: isMobile ? "0.8rem" : "0.9rem",
+                letterSpacing: isMobile ? "0.05rem" : "0.1rem",
+              }}
+            >
+              <Coffee
+                size={17}
+                color="#1c0700"
+                style={{ opacity: 0.7, flexShrink: 0 }}
+              />
+              <span>{TEXT.fridgeTitle}</span>
+              <span
                 style={{
-                  ...sectionTitleStyle,
-                  marginBottom: "3px",
-                  fontSize: isMobile ? "0.78rem" : "0.9rem",
-                  letterSpacing: isMobile ? "0.05rem" : "0.1rem",
+                  backgroundColor: "rgba(28, 7, 0, 0.07)",
+                  color: "#1c0700",
+                  borderRadius: "100px",
+                  padding: "2px 9px",
+                  fontSize: "0.73rem",
                 }}
               >
-                <Coffee size={17} color="#4e5f28" style={{ flexShrink: 0 }} />
-                <span>{TEXT.fridgeTitle}</span>
-                <span
-                  style={{
-                    backgroundColor: "rgba(78, 95, 40, 0.15)",
-                    color: "#4e5f28",
-                    borderRadius: "100px",
-                    padding: "2px 10px",
-                    fontSize: "0.75rem",
-                  }}
-                >
-                  {fridgeItems.length}
-                </span>
-              </div>
+                {fridgeItems.length}
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => setShowAddFridge((v) => !v)}
               style={{
-                padding: "7px 14px",
+                padding: "7px 13px",
                 borderRadius: "100px",
                 border: "none",
                 backgroundColor: showAddFridge
@@ -2437,14 +2786,15 @@ export default function InventoryTab({
                 color: showAddFridge ? "#1c0700" : "#fffce3",
                 fontFamily: "Satoshi",
                 fontWeight: "800",
-                fontSize: "0.8rem",
+                fontSize: "0.78rem",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "5px",
+                flexShrink: 0,
               }}
             >
-              {showAddFridge ? <X size={14} /> : <Plus size={15} />}
+              {showAddFridge ? <X size={14} /> : <Plus size={14} />}
               <span>
                 {showAddFridge ? TEXT.closeToggle : TEXT.addItemToggle}
               </span>
@@ -2522,15 +2872,13 @@ export default function InventoryTab({
       {/* =================================================================== */}
       <div
         style={{
-          padding: "1rem 1.3rem",
+          padding: "1rem 1.2rem",
           borderRadius: "20px",
-          backgroundColor: "#fefce6",
-          border: aboActive
-            ? "1.5px solid rgba(78, 95, 40, 0.45)"
-            : "1px solid rgba(28, 7, 0, 0.08)",
+          backgroundColor: "#fdf8e1",
+          border: "1px solid rgba(28, 7, 0, 0.08)",
           display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
+          flexDirection: isMobile ? "column" : "row",
+          alignItems: isMobile ? "stretch" : "center",
           justifyContent: "space-between",
           gap: "12px",
         }}
@@ -2540,7 +2888,6 @@ export default function InventoryTab({
             display: "flex",
             alignItems: "center",
             gap: "10px",
-            flexWrap: "wrap",
           }}
         >
           <div
@@ -2548,19 +2895,17 @@ export default function InventoryTab({
               width: "34px",
               height: "34px",
               borderRadius: "50%",
-              backgroundColor: aboActive
-                ? "rgba(78, 95, 40, 0.15)"
-                : "rgba(202, 175, 243, 0.25)",
+              backgroundColor: "rgba(202, 175, 243, 0.25)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: aboActive ? "#4e5f28" : "#9960a8",
+              color: "#1c0700",
               flexShrink: 0,
             }}
           >
-            <Mail size={17} />
+            <Mail size={16} />
           </div>
-          <div>
+          <div style={{ minWidth: 0 }}>
             <div
               style={{
                 display: "flex",
@@ -2574,14 +2919,14 @@ export default function InventoryTab({
               </span>
               <span
                 style={{
-                  fontSize: "0.7rem",
+                  fontSize: "0.68rem",
                   fontWeight: "800",
                   padding: "2px 9px",
                   borderRadius: "100px",
                   backgroundColor: aboActive
-                    ? "rgba(78, 95, 40, 0.16)"
+                    ? "rgba(202, 175, 243, 0.35)"
                     : "rgba(28, 7, 0, 0.06)",
-                  color: aboActive ? "#4e5f28" : "#1c0700",
+                  color: "#1c0700",
                 }}
               >
                 {aboActive
@@ -2589,7 +2934,15 @@ export default function InventoryTab({
                   : TEXT.aboBarOff}
               </span>
             </div>
-            <p style={{ margin: 0, fontSize: "0.76rem", opacity: 0.6 }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "0.75rem",
+                opacity: 0.55,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
               {profileEmail}
             </p>
           </div>
@@ -2599,11 +2952,13 @@ export default function InventoryTab({
           type="button"
           onClick={() => setIsAboModalOpen(true)}
           style={{
+            width: isMobile ? "100%" : "auto",
+            justifyContent: "center",
             padding: "8px 16px",
             borderRadius: "100px",
             border: "none",
-            backgroundColor: aboActive ? "rgba(202, 175, 243, 0.3)" : "#9960a8",
-            color: aboActive ? "#1c0700" : "#fffce3",
+            backgroundColor: "#caaff3",
+            color: "#1c0700",
             fontFamily: "Satoshi",
             fontWeight: "800",
             fontSize: "0.8rem",
@@ -2611,7 +2966,6 @@ export default function InventoryTab({
             display: "inline-flex",
             alignItems: "center",
             gap: "6px",
-            marginLeft: "auto",
           }}
         >
           <Settings size={14} />
@@ -2645,7 +2999,7 @@ export default function InventoryTab({
               backgroundColor: "#fdf8e1",
               borderRadius: "24px",
               padding: isMobile ? "1.4rem" : "1.8rem",
-              border: "1px solid rgba(202, 175, 243, 0.4)",
+              border: "1px solid rgba(28, 7, 0, 0.12)",
               boxShadow: "0 20px 50px rgba(28, 7, 0, 0.25)",
               position: "relative",
             }}
@@ -2752,8 +3106,8 @@ export default function InventoryTab({
                       padding: "0.88rem",
                       borderRadius: "100px",
                       border: "none",
-                      backgroundColor: "#9960a8",
-                      color: "#fffce3",
+                      backgroundColor: "#caaff3",
+                      color: "#1c0700",
                       fontFamily: "Satoshi",
                       fontWeight: "800",
                       fontSize: "0.88rem",
@@ -2817,8 +3171,8 @@ export default function InventoryTab({
                       width: "100%",
                       padding: "0.72rem",
                       borderRadius: "100px",
-                      border: "1px solid rgba(153, 96, 168, 0.35)",
-                      backgroundColor: "rgba(202, 175, 243, 0.16)",
+                      border: "1px solid rgba(28, 7, 0, 0.12)",
+                      backgroundColor: "rgba(28, 7, 0, 0.04)",
                       color: "#1c0700",
                       fontFamily: "Satoshi",
                       fontWeight: "700",
@@ -2833,7 +3187,7 @@ export default function InventoryTab({
                     {sendingTest ? (
                       <Loader2 className="spinner" size={14} />
                     ) : (
-                      <Send size={14} color="#9960a8" />
+                      <Send size={14} />
                     )}
                     <span>{TEXT.aboTestBtn}</span>
                   </button>
@@ -2846,9 +3200,10 @@ export default function InventoryTab({
                       width: "100%",
                       padding: "0.68rem",
                       borderRadius: "100px",
-                      border: "1px solid rgba(255, 77, 77, 0.3)",
-                      backgroundColor: "rgba(255, 77, 77, 0.08)",
-                      color: "#ff4d4d",
+                      border: "1px solid rgba(28, 7, 0, 0.12)",
+                      backgroundColor: "transparent",
+                      color: "#1c0700",
+                      opacity: 0.65,
                       fontFamily: "Satoshi",
                       fontWeight: "700",
                       fontSize: "0.78rem",

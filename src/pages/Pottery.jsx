@@ -128,7 +128,7 @@ export default function Pottery({ currentLang, setCurrentLang }) {
       details: [
         {
           icon: <Ticket size={18} />,
-          text: "49.- / Single Session, All inclusive",
+          text: "49.- / Session, All inclusive",
         },
         { icon: <Clock size={18} />, text: "Tuesday, Thursday & Sunday" },
         { icon: <Users size={18} />, text: "All skill levels" },
@@ -197,7 +197,7 @@ export default function Pottery({ currentLang, setCurrentLang }) {
             >
               <div>
                 If you already know how to use a pottery wheel, you can book
-                open wheel slots directly for an additional charge—no wheel
+                open wheel slots directly for an additional charge; no wheel
                 intro needed.
               </div>
               <div>
@@ -222,7 +222,7 @@ export default function Pottery({ currentLang, setCurrentLang }) {
       details: [
         {
           icon: <Ticket size={18} />,
-          text: "49.- / Einzeltermin, Alles inklusive",
+          text: "49.- / Termin, Alles inklusive",
         },
         { icon: <Clock size={18} />, text: "Dienstag, Donnerstag & Sonntag" },
         { icon: <Users size={18} />, text: "Alle Level willkommen" },
