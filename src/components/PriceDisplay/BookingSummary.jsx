@@ -2126,12 +2126,28 @@ export default function BookingSummary({
                                                     a.time === timeString,
                                                 );
                                               const bookedKey = `${d.id}_${addon.id}_${timeString}`;
-                                              const booked =
+                                              const bookedInDb =
                                                 addonBookingCounts[bookedKey] ||
                                                 0;
+                                              const selectedInCartOtherAtts =
+                                                d.attendees.reduce(
+                                                  (sum, otherAtt, idx) =>
+                                                    idx !== nameIdx &&
+                                                    otherAtt.selectedAddons?.some(
+                                                      (a) =>
+                                                        typeof a === "object" &&
+                                                        a.id === addon.id &&
+                                                        a.time === timeString,
+                                                    )
+                                                      ? sum + 1
+                                                      : sum,
+                                                  0,
+                                                );
                                               const isFull =
-                                                booked >=
-                                                parseInt(ts.capacity || 999);
+                                                !isSelected &&
+                                                bookedInDb +
+                                                  selectedInCartOtherAtts >=
+                                                  parseInt(ts.capacity || 999);
 
                                               return (
                                                 <div
@@ -2242,10 +2258,25 @@ export default function BookingSummary({
                                           : a.id === addon.id,
                                     );
                                     const bookedKey = `${d.id}_${addon.id}`;
-                                    const booked =
+                                    const bookedInDb =
                                       addonBookingCounts[bookedKey] || 0;
+                                    const selectedInCartOtherAtts =
+                                      d.attendees.reduce(
+                                        (sum, otherAtt, idx) =>
+                                          idx !== nameIdx &&
+                                          otherAtt.selectedAddons?.some((a) =>
+                                            typeof a === "string"
+                                              ? a === addon.id
+                                              : a.id === addon.id,
+                                          )
+                                            ? sum + 1
+                                            : sum,
+                                        0,
+                                      );
                                     const isFull =
-                                      booked >= parseInt(addon.capacity || 999);
+                                      !isSelected &&
+                                      bookedInDb + selectedInCartOtherAtts >=
+                                        parseInt(addon.capacity || 999);
 
                                     return (
                                       <div
