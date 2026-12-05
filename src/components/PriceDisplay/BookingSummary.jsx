@@ -152,7 +152,13 @@ export default function BookingSummary({
               currentNameClean.startsWith(newAtts[0].name);
 
             if (shouldSync) {
-              newAtts[0] = { ...newAtts[0], name: currentName };
+              newAtts[0] = {
+                ...newAtts[0],
+                name: currentName,
+                ...(currentUser && !newAtts[0].profileId
+                  ? { profileId: "main" }
+                  : {}),
+              };
               return { ...date, attendees: newAtts };
             }
           }

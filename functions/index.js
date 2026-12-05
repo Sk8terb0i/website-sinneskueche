@@ -697,6 +697,7 @@ exports.createStripeCheckout = onCall(
           profileId: profileId || "main",
           profileName: profileName || "Main User",
           promoCode: promoCode || "",
+          packCode: request.data.packCode || "",
           promoDiscountUsed: promoDiscountUsed
             ? promoDiscountUsed.toString()
             : "0",
@@ -779,6 +780,7 @@ exports.handleStripeWebhook = onRequest(
             profileId,
             packSummary,
             promoCode,
+            packCode,
             chunkCount,
             category,
           } = meta;
@@ -843,6 +845,8 @@ exports.handleStripeWebhook = onRequest(
           let promoRef = null;
           let promoExists = false;
           let promoData = null; // <-- Added to hold data for Phase 2
+          let packCodeRef = null;
+          let packCodeExists = false;
 
           // ==========================================
           // PHASE 1: ALL READS (Must happen first!)
@@ -860,6 +864,14 @@ exports.handleStripeWebhook = onRequest(
               promoExists = true;
               promoRef = promoQuerySnap.docs[0].ref; // Grab the correct document reference
               promoData = promoQuerySnap.docs[0].data();
+            }
+          }
+
+          if (packCode) {
+            packCodeRef = db.collection("pack_codes").doc(packCode);
+            const packCodeSnap = await transaction.get(packCodeRef);
+            if (packCodeSnap.exists) {
+              packCodeExists = true;
             }
           }
 
@@ -956,7 +968,7 @@ exports.handleStripeWebhook = onRequest(
             const isCreditBooking = d.usedCredit || false;
             const cKey = getCleanCourseKey(d.link || coursePath);
 
-            if (isCreditBooking && !isGuest) {
+            if (isCreditBooking && !isGuest && !packCodeExists) {
               const pid = d.profileId || "main";
               profileDeductions[pid] = profileDeductions[pid] || {};
               profileDeductions[pid][cKey] =
@@ -980,6 +992,20 @@ exports.handleStripeWebhook = onRequest(
               timestamp: admin.firestore.FieldValue.serverTimestamp(),
             });
           });
+
+          if (packCodeExists && packCodeRef) {
+            const packCodeDates = parsedDates.filter((d) => d.usedCredit);
+            if (packCodeDates.length > 0) {
+              transaction.update(packCodeRef, {
+                remainingCredits: admin.firestore.FieldValue.increment(
+                  -packCodeDates.length,
+                ),
+                redeemedEventIds: admin.firestore.FieldValue.arrayUnion(
+                  ...packCodeDates.map((d) => d.id),
+                ),
+              });
+            }
+          }
 
           if (!isGuest && Object.keys(profileDeductions).length > 0) {
             Object.entries(profileDeductions).forEach(([pid, courses]) => {
@@ -1240,6 +1266,7 @@ exports.handleStripeWebhook = onRequest(
         }
       } catch (e) {
         logger.error("Webhook logic failed", e);
+        return res.status(500).send("Webhook processing failed");
       }
     }
     res.json({ received: true });

@@ -398,8 +398,9 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
             usedDatesByProfile.add(`${d.date}_${pid}`);
           }
 
+          const { attendees, count, ...cleanDate } = d;
           return {
-            ...d,
+            ...cleanDate,
             attendeeName:
               att.name || (idx === 0 ? "Primary Booker" : `Guest ${idx + 1}`),
             profileId: att.profileId || "guest", // Ensure backend receives "guest"
@@ -656,6 +657,7 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
         origin: baseUrl,
         creditsToUse: creditsToUse.toString(),
         promoCode: code || "",
+        packCode: activePackCode?.code || "",
         promoDiscountUsed: promoDiscountUsed.toString(),
         chunkCount: chunks.length.toString(),
       };
