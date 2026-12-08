@@ -7,7 +7,8 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { logger } = require("firebase-functions"); // Added for better logging
 const admin = require("firebase-admin");
-const PDFDocument = require("pdfkit"); // ADDED FOR PDF GENERATION
+const PDFDocument = require("pdfkit");
+const nodemailer = require("nodemailer");
 
 const stripe = require("stripe")(
   process.env.STRIPE_SECRET_KEY || "placeholder_key_for_analysis",
@@ -3123,3 +3124,65 @@ exports.sendShoppingAboNow = onCall({ cors: true }, async (request) => {
 
   return { success: true };
 });
+
+// ============================================================================
+// 11. SELF-MANAGED EMAIL SENDER (REPLACES TRIGGER EMAIL EXTENSION)
+// ============================================================================
+
+exports.sendMailOnCreate = onDocumentCreated(
+  {
+    document: "mail/{mailId}",
+    secrets: ["BREVO_SMTP_USER", "BREVO_SMTP_PASS"],
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const data = snap.data();
+    const { to, replyTo, message } = data || {};
+
+    if (!to || !message) {
+      logger.warn("Mail document missing 'to' or 'message'", { id: snap.id });
+      return;
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: "smtp-relay.brevo.com",
+      port: 587,
+      secure: false,
+      auth: {
+        user: process.env.BREVO_SMTP_USER,
+        pass: process.env.BREVO_SMTP_PASS,
+      },
+    });
+
+    try {
+      const info = await transporter.sendMail({
+        from: "Atelier Sinnesküche <salut@sinneskueche.ch>",
+        to: Array.isArray(to) ? to.join(", ") : to,
+        replyTo: replyTo || undefined,
+        subject: message.subject || "",
+        text: message.text || undefined,
+        html: message.html || undefined,
+        attachments: message.attachments || undefined,
+      });
+
+      await snap.ref.update({
+        delivery: {
+          state: "SUCCESS",
+          messageId: info.messageId,
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+    } catch (error) {
+      logger.error("Failed to send email via Brevo:", error);
+      await snap.ref.update({
+        delivery: {
+          state: "ERROR",
+          error: error.message,
+          endTime: admin.firestore.FieldValue.serverTimestamp(),
+        },
+      });
+    }
+  },
+);
