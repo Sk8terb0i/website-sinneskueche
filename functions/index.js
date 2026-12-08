@@ -19,6 +19,44 @@ if (!admin.apps.length) {
 }
 const db = admin.firestore();
 
+// --- AUTH & ROLE HELPERS ---
+const assertFullAdmin = async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Login required.");
+  }
+  const userSnap = await db.collection("users").doc(request.auth.uid).get();
+  if (!userSnap.exists || userSnap.data().role !== "admin") {
+    throw new HttpsError("permission-denied", "Admin access required.");
+  }
+  return userSnap.data();
+};
+
+const assertCourseAdmin = async (request, coursePath = "") => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Login required.");
+  }
+  const userSnap = await db.collection("users").doc(request.auth.uid).get();
+  if (!userSnap.exists) {
+    throw new HttpsError("permission-denied", "Unauthorized.");
+  }
+  const data = userSnap.data();
+  if (data.role === "admin") return data;
+
+  const normalizedPath = coursePath.startsWith("/")
+    ? coursePath
+    : `/${coursePath}`;
+  const allowed = data.allowedCourses || [];
+  const basePrefix = normalizedPath.split("-")[0];
+
+  if (
+    data.role === "course_admin" &&
+    (allowed.includes(normalizedPath) || allowed.includes(basePrefix))
+  ) {
+    return data;
+  }
+  throw new HttpsError("permission-denied", "Course admin access required.");
+};
+
 // --- CONFIGURATION & MAPPINGS ---
 
 const courseMapping = {
@@ -1279,10 +1317,7 @@ exports.handleStripeWebhook = onRequest(
 // ============================================================================
 
 exports.deleteUserAccount = onCall({ cors: true }, async (request) => {
-  // 1. Ensure the user making the request is an authenticated admin
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Must be logged in.");
-  }
+  await assertFullAdmin(request);
 
   const targetUid = request.data.uid;
 
@@ -1317,52 +1352,76 @@ exports.bookWithCredits = onCall({ cors: true }, async (request) => {
       if (!userData.credits) userData.credits = {};
       if (!userData.linkedProfiles) userData.linkedProfiles = [];
 
+      // 1. Calculate deductions per profile AND per course (supports sub-courses)
       const profileDeductions = {};
-
       selectedDates.forEach((d) => {
         const pid = d.profileId || "main";
-        profileDeductions[pid] = (profileDeductions[pid] || 0) + 1;
+        const cKey = getCleanCourseKey(d.link || coursePath);
+        if (!profileDeductions[pid]) profileDeductions[pid] = {};
+        profileDeductions[pid][cKey] = (profileDeductions[pid][cKey] || 0) + 1;
+      });
 
+      // 2. Verify sufficient credits BEFORE creating any bookings
+      Object.entries(profileDeductions).forEach(([pid, courses]) => {
+        Object.entries(courses).forEach(([cKey, amount]) => {
+          if (pid === "main") {
+            const currentBal = userData.credits[cKey] || 0;
+            if (currentBal < amount) {
+              throw new HttpsError(
+                "failed-precondition",
+                `Insufficient credits for ${cKey}.`,
+              );
+            }
+            userData.credits[cKey] = currentBal - amount;
+          } else {
+            const linkedIndex = userData.linkedProfiles.findIndex(
+              (p) => p.id === pid,
+            );
+            if (linkedIndex === -1) {
+              throw new HttpsError("not-found", "Linked profile not found.");
+            }
+            if (!userData.linkedProfiles[linkedIndex].credits) {
+              userData.linkedProfiles[linkedIndex].credits = {};
+            }
+            const currentBal =
+              userData.linkedProfiles[linkedIndex].credits[cKey] || 0;
+            if (currentBal < amount) {
+              throw new HttpsError(
+                "failed-precondition",
+                `Insufficient credits for ${cKey}.`,
+              );
+            }
+            userData.linkedProfiles[linkedIndex].credits[cKey] =
+              currentBal - amount;
+          }
+
+          const historyRef = db.collection("credit_history").doc();
+          transaction.set(historyRef, {
+            userId: request.auth.uid,
+            profileId: pid,
+            courseKey: cKey,
+            amount: -amount,
+            type: "booking",
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        });
+      });
+
+      // 3. Create bookings
+      selectedDates.forEach((d) => {
+        const pid = d.profileId || "main";
         transaction.set(db.collection("bookings").doc(), {
           userId: request.auth.uid,
           eventId: d.id,
           date: d.date,
           attendeeName: d.attendeeName || "Customer",
-          profileId: pid, // <-- Save profile to booking
-          coursePath,
+          profileId: pid,
+          coursePath: d.link || coursePath,
           selectedAddons: d.selectedAddons || [],
           status: "confirmed",
           lang: currentLang || "en",
           usedCredit: true,
           timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      });
-
-      Object.entries(profileDeductions).forEach(([pid, amount]) => {
-        if (pid === "main") {
-          userData.credits[courseKey] =
-            (userData.credits[courseKey] || 0) - amount;
-        } else {
-          const linkedIndex = userData.linkedProfiles.findIndex(
-            (p) => p.id === pid,
-          );
-          if (linkedIndex !== -1) {
-            if (!userData.linkedProfiles[linkedIndex].credits)
-              userData.linkedProfiles[linkedIndex].credits = {};
-            userData.linkedProfiles[linkedIndex].credits[courseKey] =
-              (userData.linkedProfiles[linkedIndex].credits[courseKey] || 0) -
-              amount;
-          }
-        }
-
-        const historyRef = db.collection("credit_history").doc();
-        transaction.set(historyRef, {
-          userId: request.auth.uid,
-          profileId: pid,
-          courseKey,
-          amount: -amount,
-          type: "booking",
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
       });
 
@@ -1409,6 +1468,20 @@ exports.redeemPackCode = onCall({ cors: true }, async (request) => {
     await db.runTransaction(async (t) => {
       const snap = await t.get(codeRef);
       if (!snap.exists) throw new HttpsError("not-found", "Invalid code.");
+
+      const codeData = snap.data();
+      if ((codeData.remainingCredits || 0) < selectedDates.length) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Not enough credits remaining on this code.",
+        );
+      }
+      if (codeData.courseKey && codeData.courseKey !== courseKey) {
+        throw new HttpsError(
+          "failed-precondition",
+          "This code is not valid for this course.",
+        );
+      }
 
       const updates = {
         remainingCredits: admin.firestore.FieldValue.increment(
@@ -1566,25 +1639,28 @@ exports.cancelBookings = onCall({ cors: true }, async (request) => {
       // Apply refunds to user document and log history
       Object.entries(profileRefundsByCourse).forEach(([pid, courseRefunds]) => {
         Object.entries(courseRefunds).forEach(([cKey, amount]) => {
-          if (pid === "main") {
+          const linkedIndex =
+            pid !== "main"
+              ? userData.linkedProfiles.findIndex((p) => p.id === pid)
+              : -1;
+
+          // Refund to linked profile if found; otherwise fallback to main account (e.g. "main" or "guest" tickets)
+          const resolvedProfileId = linkedIndex !== -1 ? pid : "main";
+
+          if (resolvedProfileId === "main") {
             userData.credits[cKey] = (userData.credits[cKey] || 0) + amount;
           } else {
-            const linkedIndex = userData.linkedProfiles.findIndex(
-              (p) => p.id === pid,
-            );
-            if (linkedIndex !== -1) {
-              if (!userData.linkedProfiles[linkedIndex].credits)
-                userData.linkedProfiles[linkedIndex].credits = {};
-              userData.linkedProfiles[linkedIndex].credits[cKey] =
-                (userData.linkedProfiles[linkedIndex].credits[cKey] || 0) +
-                amount;
-            }
+            if (!userData.linkedProfiles[linkedIndex].credits)
+              userData.linkedProfiles[linkedIndex].credits = {};
+            userData.linkedProfiles[linkedIndex].credits[cKey] =
+              (userData.linkedProfiles[linkedIndex].credits[cKey] || 0) +
+              amount;
           }
 
           const historyRef = db.collection("credit_history").doc();
           t.set(historyRef, {
             userId: request.auth.uid,
-            profileId: pid,
+            profileId: resolvedProfileId,
             courseKey: cKey,
             amount: amount,
             type: "refund",
@@ -1620,6 +1696,8 @@ exports.adminCancelEvent = onCall({ cors: true }, async (request) => {
     const eventSnap = await eventRef.get();
     if (!eventSnap.exists) throw new HttpsError("not-found", "Event not found");
     const eventData = eventSnap.data();
+
+    await assertCourseAdmin(request, eventData.link || "");
     const courseId = (eventData.link || "").replace(/\//g, "");
 
     const settingsSnap = await db
@@ -2005,11 +2083,11 @@ exports.onRentRequestCreate = onDocumentCreated(
         
         <div style="background-color: rgba(202, 175, 243, 0.1); padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px dashed #caaff3;">
           <h3 style="font-size: 14px; color: #9960a8; margin-top: 0; text-transform: uppercase; letter-spacing: 1px;">Inquiry Details</h3>
-          <p style="margin: 5px 0;"><strong>Name:</strong> ${data.name}</p>
-          <p style="margin: 5px 0;"><strong>Email:</strong> <a href="mailto:${data.email}" style="color: #9960a8; text-decoration: none;">${data.email}</a></p>
-          <p style="margin: 5px 0;"><strong>Phone:</strong> ${data.phone || "N/A"}</p>
+          <p style="margin: 5px 0;"><strong>Name:</strong> ${escapeHtml(data.name)}</p>
+          <p style="margin: 5px 0;"><strong>Email:</strong> <a href="mailto:${escapeHtml(data.email)}" style="color: #9960a8; text-decoration: none;">${escapeHtml(data.email)}</a></p>
+          <p style="margin: 5px 0;"><strong>Phone:</strong> ${escapeHtml(data.phone || "N/A")}</p>
           <p style="margin: 15px 0 5px 0;"><strong>Message:</strong></p>
-          <div style="font-style: italic; opacity: 0.8; padding-left: 10px; border-left: 2px solid #caaff3;">"${data.message}"</div>
+          <div style="font-style: italic; opacity: 0.8; padding-left: 10px; border-left: 2px solid #caaff3;">"${escapeHtml(data.message)}"</div>
         </div>
 
         <div style="margin-top: 30px; text-align: center;">
@@ -2034,6 +2112,7 @@ exports.onRentRequestCreate = onDocumentCreated(
 exports.requestAvailabilities = onCall({ cors: true }, async (request) => {
   try {
     const { courseId, instructors, baseUrl } = request.data;
+    await assertCourseAdmin(request, courseId || "");
 
     const sSnap = await db
       .collection("course_settings")
@@ -2146,6 +2225,7 @@ const generateInstructorICS = (scheduleList, courseName) => {
 exports.sendFinalSchedules = onCall({ cors: true }, async (request) => {
   try {
     const { courseId, assignments, specialAssignments, baseUrl } = request.data;
+    await assertCourseAdmin(request, courseId || "");
     const origin = baseUrl || "https://sinneskueche.ch";
 
     const sSnap = await db
@@ -2336,6 +2416,16 @@ exports.updateFiringStatus = onCall({ cors: true }, async (request) => {
 
     if (!snap.exists) throw new HttpsError("not-found", "Object not found.");
     const data = snap.data();
+
+    const isOwnerMarkingDone =
+      newStatus === "done" &&
+      data.email &&
+      request.auth.token.email &&
+      data.email.toLowerCase() === request.auth.token.email.toLowerCase();
+
+    if (!isOwnerMarkingDone) {
+      await assertCourseAdmin(request, "/pottery");
+    }
 
     await docRef.update({
       status: newStatus,
@@ -2541,8 +2631,7 @@ exports.onContactMessageCreate = onDocumentCreated(
 );
 
 exports.replyToContactMessage = onCall({ cors: true }, async (request) => {
-  if (!request.auth)
-    throw new HttpsError("unauthenticated", "Admin login required.");
+  await assertFullAdmin(request);
 
   const { messageId, replyText } = request.data;
   const msgRef = db.collection("contact_messages").doc(messageId);
@@ -2554,13 +2643,13 @@ exports.replyToContactMessage = onCall({ cors: true }, async (request) => {
   const htmlBody = `
     <div style="font-family: Arial; padding: 30px; background: #fffce3; border: 1px solid #caaff3; border-radius: 12px; color: #1c0700;">
       <h2 style="color: #9960a8; margin-top: 0;">Response from Atelier Sinnesküche</h2>
-      <p>Hi ${data.name},</p>
+      <p>Hi ${escapeHtml(data.name)},</p>
       <div style="margin: 20px 0; line-height: 1.6; white-space: pre-wrap;">
-        ${replyText}
+        ${escapeHtml(replyText)}
       </div>
       <hr style="border: none; border-top: 1px dashed rgba(28, 7, 0, 0.1); margin: 30px 0;" />
-      <p style="font-size: 12px; opacity: 0.6;">You wrote regarding: "${data.subject}"</p>
-      <p style="font-size: 12px; opacity: 0.6; font-style: italic;">"${data.message}"</p>
+      <p style="font-size: 12px; opacity: 0.6;">You wrote regarding: "${escapeHtml(data.subject)}"</p>
+      <p style="font-size: 12px; opacity: 0.6; font-style: italic;">"${escapeHtml(data.message)}"</p>
       <br/><p>Herzliche Grüße,<br/>Atelier Sinnesküche Team</p>
     </div>
   `;
@@ -2586,8 +2675,7 @@ exports.replyToContactMessage = onCall({ cors: true }, async (request) => {
 });
 
 exports.replyToRentalRequest = onCall({ cors: true }, async (request) => {
-  if (!request.auth)
-    throw new HttpsError("unauthenticated", "Admin login required.");
+  await assertFullAdmin(request);
 
   const { requestId, replyText } = request.data;
   const docRef = db.collection("rent_requests").doc(requestId);
@@ -2600,9 +2688,9 @@ exports.replyToRentalRequest = onCall({ cors: true }, async (request) => {
   const htmlBody = `
     <div style="font-family: Arial; padding: 30px; background: #fffce3; border: 1px solid #caaff3; border-radius: 12px; color: #1c0700;">
       <h2 style="color: #9960a8; margin-top: 0;">Update regarding your Rental Request</h2>
-      <p>Hi ${data.name},</p>
+      <p>Hi ${escapeHtml(data.name)},</p>
       <div style="margin: 20px 0; line-height: 1.6; white-space: pre-wrap;">
-        ${replyText}
+        ${escapeHtml(replyText)}
       </div>
       <hr style="border: none; border-top: 1px dashed rgba(28, 7, 0, 0.1); margin: 30px 0;" />
       <p style="font-size: 12px; opacity: 0.6;">Original Request Date: ${data.date}</p>
@@ -2783,6 +2871,48 @@ exports.processFreePromoCheckout = onCall({ cors: true }, async (request) => {
       if (promoQuerySnap.empty)
         throw new HttpsError("not-found", "Invalid code.");
       const promoRef = promoQuerySnap.docs[0].ref;
+      const promoData = promoQuerySnap.docs[0].data();
+
+      if (
+        promoData.limitType === "uses" &&
+        (promoData.timesUsed || 0) >= (promoData.maxUses || 0)
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Promo code limit reached.",
+        );
+      }
+
+      if (promoData.limitType === "date" && promoData.expiryDate) {
+        const todayStr = new Date().toISOString().split("T")[0];
+        if (promoData.expiryDate < todayStr) {
+          throw new HttpsError("failed-precondition", "Promo code expired.");
+        }
+      }
+
+      if (
+        promoData.coursePath &&
+        promoData.coursePath !== "all" &&
+        promoData.coursePath !== coursePath
+      ) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Promo code not valid for this course.",
+        );
+      }
+
+      const isFullyFreeCode =
+        promoData.discountType === "free" ||
+        (promoData.discountType === "percent" &&
+          Number(promoData.discountValue) >= 100) ||
+        promoData.discountType === "amount";
+
+      if (!isFullyFreeCode) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Promo code does not cover full checkout.",
+        );
+      }
 
       // Read User Data if logged in
       if (userId !== "GUEST_USER") {
@@ -2860,6 +2990,11 @@ exports.sendEmailNotification = onCall({ cors: true }, async (request) => {
     throw new HttpsError("invalid-argument", "Missing email parameters.");
   }
 
+  const recipient = String(to).trim().toLowerCase();
+  if (recipient !== "salut@sinneskueche.ch") {
+    await assertFullAdmin(request);
+  }
+
   try {
     // Pushes the email to your existing 'mail' collection trigger
     await db.collection("mail").add({
@@ -2880,9 +3015,7 @@ exports.sendEmailNotification = onCall({ cors: true }, async (request) => {
 exports.generateCustomPaymentLink = onCall(
   { cors: true, secrets: ["STRIPE_SECRET_KEY"] },
   async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Admin access required.");
-    }
+    await assertFullAdmin(request);
 
     const { amount, category, title, description } = request.data;
 
