@@ -41,7 +41,14 @@ const formatPronouns = (pronouns, currentLang) => {
   };
   return pronouns
     .split(", ")
-    .map((p) => mapping[p.trim()] || p)
+    .map((p) => {
+      const trimmed = p.trim();
+      if (trimmed.includes(" / ")) {
+        const parts = trimmed.split(" / ");
+        return parts[currentLang === "de" ? 1 : 0] || trimmed;
+      }
+      return mapping[trimmed] || trimmed;
+    })
     .join(", ");
 };
 

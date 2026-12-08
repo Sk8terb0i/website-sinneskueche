@@ -41,7 +41,7 @@ export default function PrivacyPolicy({ currentLang, setCurrentLang }) {
       sections: [
         {
           t: "1. Responsible party",
-          c: "Responsible for data processing: Atelier Sinnesküche, Sägestrasse 11, 8952 Schlieren, Switzerland. For any questions, contact us at hallo@sinneskueche.ch.",
+          c: "Responsible for data processing: Atelier Sinnesküche, Sägestrasse 11, 8952 Schlieren, Switzerland. For any questions, contact us at salut@sinneskueche.ch.",
         },
         {
           t: "2. Data we collect",
@@ -65,7 +65,7 @@ export default function PrivacyPolicy({ currentLang, setCurrentLang }) {
         },
         {
           t: "7. Your rights",
-          c: "You have the right to access, correct, or delete your personal data. Please reach out to hallo@sinneskueche.ch to exercise these rights.",
+          c: "You have the right to access, correct, or delete your personal data. Please reach out to salut@sinneskueche.ch to exercise these rights.",
         },
       ],
     },
@@ -76,7 +76,7 @@ export default function PrivacyPolicy({ currentLang, setCurrentLang }) {
       sections: [
         {
           t: "1. Verantwortliche Stelle",
-          c: "Verantwortlich für die Datenverarbeitung: Atelier Sinnesküche, Sägestrasse 11, 8952 Schlieren, Schweiz. Bei Fragen wenden Sie sich an hallo@sinneskueche.ch.",
+          c: "Verantwortlich für die Datenverarbeitung: Atelier Sinnesküche, Sägestrasse 11, 8952 Schlieren, Schweiz. Bei Fragen wenden Sie sich an salut@sinneskueche.ch.",
         },
         {
           t: "2. Erhobene Daten",
@@ -100,7 +100,7 @@ export default function PrivacyPolicy({ currentLang, setCurrentLang }) {
         },
         {
           t: "7. Ihre Rechte",
-          c: "Sie haben das Recht auf Auskunft, Berichtigung oder Löschung Ihrer Daten. Kontaktieren Sie uns hierfür unter hallo@sinneskueche.ch.",
+          c: "Sie haben das Recht auf Auskunft, Berichtigung oder Löschung Ihrer Daten. Kontaktieren Sie uns hierfür unter salut@sinneskueche.ch.",
         },
       ],
     },

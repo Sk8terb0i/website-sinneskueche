@@ -862,8 +862,6 @@ export default function ScheduleTab({
                     </div>
                   );
                 });
-
-                return groups;
               })()}
             </div>
           )}

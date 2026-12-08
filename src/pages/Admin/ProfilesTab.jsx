@@ -673,21 +673,29 @@ export default function ProfilesTab({
                               >
                                 {u.pronouns
                                   .split(", ")
-                                  .map((p) =>
-                                    p === "they"
+                                  .map((p) => {
+                                    const trimmed = p.trim();
+                                    if (trimmed.includes(" / ")) {
+                                      const parts = trimmed.split(" / ");
+                                      return (
+                                        parts[currentLang === "de" ? 1 : 0] ||
+                                        trimmed
+                                      );
+                                    }
+                                    return trimmed === "they"
                                       ? currentLang === "de"
                                         ? "Keine"
                                         : "They/Them"
-                                      : p === "she"
+                                      : trimmed === "she"
                                         ? currentLang === "de"
                                           ? "Sie/Ihr"
                                           : "She/Her"
-                                        : p === "he"
+                                        : trimmed === "he"
                                           ? currentLang === "de"
                                             ? "Er/Ihm"
                                             : "He/Him"
-                                          : p,
-                                  )
+                                          : trimmed;
+                                  })
                                   .join(", ")}
                               </span>
                             )}

@@ -665,10 +665,10 @@ export default function PackCodesTab({ isMobile, currentLang }) {
                         <span
                           style={{ fontSize: "0.8rem", fontWeight: "bold" }}
                         >
-                          {g.remainingBalance} CHF
+                          CHF
                         </span>
-                        {renderControls("", (d) =>
-                          updateGiftBalance(g.id, d * 5),
+                        {renderControls(g.remainingBalance || 0, (d) =>
+                          updateGiftBalance(g.id, d),
                         )}
                       </div>
                     ) : (

@@ -11,7 +11,7 @@ import {
   orderBy,
   onSnapshot,
 } from "firebase/firestore";
-import { CalendarHeart, Loader2, LogIn } from "lucide-react";
+import { CalendarHeart, Loader2, LogIn, HelpCircle } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header/Header";
 
