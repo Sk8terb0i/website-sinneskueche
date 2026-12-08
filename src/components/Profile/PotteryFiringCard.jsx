@@ -160,6 +160,26 @@ export default function PotteryFiringCard({ currentLang }) {
   }, [currentUser, fetchPieces, fetchAbandoned]);
 
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.type && !file.type.startsWith("image/")) {
+      setError(
+        currentLang === "de"
+          ? "Bitte wähle eine Bilddatei aus."
+          : "Please select an image file.",
+      );
+      return;
+    }
+    setError("");
+    setImageFile(file);
+    setZoom(1);
+    setCrop({ x: 0, y: 0 });
+    setImagePreview(URL.createObjectURL(file));
+  };
 
   const labels = {
     en: {
@@ -1142,35 +1162,61 @@ export default function PotteryFiringCard({ currentLang }) {
                 </div>
               ) : (
                 <div
-                  onClick={() => fileInputRef.current.click()}
-                  style={cameraBoxStyle}
+                  style={{
+                    ...cameraBoxStyle,
+                    cursor: "default",
+                    padding: "1.5rem",
+                    boxSizing: "border-box",
+                    gap: "12px",
+                  }}
                 >
-                  <Camera size={32} /> {labels.takePhoto}
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current.click()}
+                    style={{
+                      ...primaryBtnStyle,
+                      width: "auto",
+                      padding: "12px 22px",
+                      fontSize: "0.95rem",
+                    }}
+                  >
+                    <Camera size={20} />
+                    {currentLang === "de" ? "Foto aufnehmen" : "Take Photo"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current.click()}
+                    style={{
+                      ...secondaryBtnStyle,
+                      width: "auto",
+                      marginTop: 0,
+                      padding: "10px 20px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                    }}
+                  >
+                    <UploadCloud size={18} />
+                    {currentLang === "de"
+                      ? "Aus Galerie wählen"
+                      : "Choose from Gallery"}
+                  </button>
                 </div>
               )}
               <input
                 type="file"
                 accept="image/*"
+                capture="environment"
+                ref={cameraInputRef}
+                style={{ display: "none" }}
+                onChange={handleFileChange}
+              />
+              <input
+                type="file"
+                accept="image/*"
                 ref={fileInputRef}
                 style={{ display: "none" }}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  if (file.type && !file.type.startsWith("image/")) {
-                    setError(
-                      currentLang === "de"
-                        ? "Bitte wähle eine Bilddatei aus."
-                        : "Please select an image file.",
-                    );
-                    return;
-                  }
-                  setError("");
-                  setImageFile(file);
-                  setZoom(1);
-                  setCrop({ x: 0, y: 0 });
-                  setImagePreview(URL.createObjectURL(file));
-                }}
+                onChange={handleFileChange}
               />
             </div>
 
