@@ -687,7 +687,7 @@ export default function PackCodesTab({ isMobile, currentLang }) {
                       style={{
                         background: "none",
                         border: "none",
-                        color: "#ff4d4d",
+                        color: "#c0392b",
                         cursor: "pointer",
                         opacity: 0.3,
                         padding: "4px",
@@ -783,7 +783,7 @@ export default function PackCodesTab({ isMobile, currentLang }) {
                       style={{
                         background: "none",
                         border: "none",
-                        color: "#ff4d4d",
+                        color: "#c0392b",
                         cursor: "pointer",
                         opacity: 0.3,
                         padding: "4px",

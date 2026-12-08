@@ -36,8 +36,10 @@ import {
   labelStyle,
   cardStyle,
 } from "./AdminStyles";
+import { useDialog } from "../../contexts/DialogContext";
 
 export default function RentalTab({ isMobile, currentLang }) {
+  const { showAlert } = useDialog();
   const [rentRequests, setRentRequests] = useState([]);
   const [notifyEmail, setNotifyEmail] = useState("");
   const [showInProfile, setShowInProfile] = useState(false);
@@ -131,7 +133,7 @@ export default function RentalTab({ isMobile, currentLang }) {
       { adminEmail: notifyEmail },
       { merge: true },
     );
-    alert("Notification settings saved!");
+    await showAlert("Notification settings saved!");
   };
 
   const handleSendReply = async (requestId) => {
@@ -141,7 +143,7 @@ export default function RentalTab({ isMobile, currentLang }) {
       const replyFn = httpsCallable(getFunctions(), "replyToRentalRequest");
       await replyFn({ requestId, replyText: replyText[requestId] });
       setReplyText((prev) => ({ ...prev, [requestId]: "" }));
-      alert(labels.successMsg);
+      await showAlert(labels.successMsg);
     } catch (err) {
       console.error("Reply error:", err);
     } finally {
@@ -595,7 +597,6 @@ export default function RentalTab({ isMobile, currentLang }) {
             ))}
         </div>
       </section>
-      <style>{`.spinner { animation: spin 1s linear infinite; } @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   );
 }

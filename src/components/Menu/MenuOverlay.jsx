@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, ChevronDown, ChevronRight } from "lucide-react";
 import { planets, planetIcons } from "../../data/planets";
 import { db } from "../../firebase";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import { collection, getDocs, query, orderBy, where } from "firebase/firestore";
 import AtelierCalendar from "../Calendar/AtelierCalendar";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 // Import the dot icon
 import dotIcon from "../../assets/planets/moon.png";
@@ -23,6 +24,7 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
   const [courseVisibility, setCourseVisibility] = useState({});
   const [courseSettings, setCourseSettings] = useState({});
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+  const lastFetchedRef = useRef({ time: 0, lang: null });
 
   const [activeSenses, setActiveSenses] = useState([
     "sight",
@@ -32,7 +34,7 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
     "taste",
   ]);
 
-  const isMobile = window.innerWidth < 768;
+  const isMobile = useIsMobile(768);
 
   // Reset the states whenever the menu is closed
   useEffect(() => {
@@ -46,43 +48,65 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
+    const nowMs = Date.now();
+    if (
+      lastFetchedRef.current.time &&
+      nowMs - lastFetchedRef.current.time < 60000 &&
+      lastFetchedRef.current.lang === currentLang
+    ) {
+      return;
+    }
+
     const fetchData = async () => {
       let visibilityMap = {};
       let settingsMap = {};
       let bookingCounts = {};
 
-      try {
-        const settingsSnap = await getDocs(collection(db, "course_settings"));
-        settingsSnap.docs.forEach((doc) => {
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+      const [settingsRes, bookingsRes, eventsRes] = await Promise.allSettled([
+        getDocs(collection(db, "course_settings")),
+        getDocs(
+          query(collection(db, "bookings"), where("date", ">=", todayStr)),
+        ),
+        getDocs(
+          query(
+            collection(db, "events"),
+            where("date", ">=", todayStr),
+            orderBy("date", "asc"),
+          ),
+        ),
+      ]);
+
+      if (settingsRes.status === "fulfilled") {
+        settingsRes.value.docs.forEach((doc) => {
           const data = doc.data();
           visibilityMap[doc.id] = data.isVisible !== false;
           settingsMap[doc.id] = data;
         });
         setCourseVisibility(visibilityMap);
-        setCourseSettings(settingsMap); // NEW: Save map to state
-      } catch (error) {
-        console.warn("Could not fetch course settings:", error);
-      } finally {
-        setIsLoadingSettings(false);
+        setCourseSettings(settingsMap);
+      } else {
+        console.warn("Could not fetch course settings:", settingsRes.reason);
       }
+      setIsLoadingSettings(false);
 
-      try {
-        const countsSnap = await getDocs(collection(db, "bookings"));
-        countsSnap.docs.forEach((doc) => {
+      if (bookingsRes.status === "fulfilled") {
+        bookingsRes.value.docs.forEach((doc) => {
           const eventId = doc.data().eventId;
           if (eventId) {
             bookingCounts[eventId] = (bookingCounts[eventId] || 0) + 1;
           }
         });
-      } catch (error) {
-        console.warn("Could not fetch bookings:", error);
+      } else {
+        console.warn("Could not fetch bookings:", bookingsRes.reason);
       }
 
-      try {
-        const eventsCollection = collection(db, "events");
-        const q = query(eventsCollection, orderBy("date", "asc"));
-        const snapshot = await getDocs(q);
-
+      if (eventsRes.status === "fulfilled") {
+        const snapshot = eventsRes.value;
         const now = new Date();
         now.setHours(0, 0, 0, 0);
 
@@ -119,7 +143,6 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
             const courseId = event.link.replace(/\//g, "");
             const pricing = settingsMap[courseId];
 
-            // If Firestore has a custom name, overwrite the event title
             if (pricing) {
               const customName =
                 currentLang === "en" ? pricing.nameEn : pricing.nameDe;
@@ -171,13 +194,14 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
         );
 
         setUpcomingEvents(combined);
-      } catch (error) {
-        console.error("Error fetching menu events:", error);
+        lastFetchedRef.current = { time: Date.now(), lang: currentLang };
+      } else {
+        console.error("Error fetching menu events:", eventsRes.reason);
       }
     };
 
-    if (isOpen) fetchData();
-  }, [isOpen]);
+    fetchData();
+  }, [isOpen, currentLang]);
 
   const hasUpcomingEvents = upcomingEvents.length > 0;
 
@@ -235,77 +259,46 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
 
   const dotIconObj = { en: dotIcon, de: dotIcon, isDot: true };
 
-  const menuData = useMemo(
-    () => ({
-      courses: [
-        {
-          text: { en: "Pottery Tuesdays", de: "Pottery Tuesdays" },
-          link: "/pottery",
-          senses: ["touch", "sight"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Vocal Coaching", de: "Gesangscoaching" },
-          link: "/singing",
-          senses: ["hearing"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Artistic Vision", de: "Artistic Vision" },
-          link: "/artistic-vision",
-          senses: ["sight", "touch", "hearing", "smell", "taste"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Extended voice lab", de: "Extended voice lab" },
-          link: "/extended-voice-lab",
-          senses: ["hearing", "touch"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Performing words", de: "Performing words" },
-          link: "/performing-words",
-          senses: ["sight", "hearing"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Singing basics weekend", de: "Singing basics weekend" },
-          link: "/singing-basics",
-          senses: ["hearing"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "get ink!", de: "Get ink!" },
-          link: "/get-ink",
-          senses: ["touch", "sight"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Digitalküche", de: "Digitalküche" },
-          link: "/digitalkueche",
-          senses: ["sight", "touch"],
-          icon: dotIconObj,
-        },
-        {
-          text: { en: "Lederküche", de: "Lederküche" },
-          link: "/lederkueche",
-          senses: ["touch", "smell"],
-          icon: dotIconObj,
-        },
-      ].map((course) => {
-        // Look up the custom name from our fetched settings
-        const sanitizedId = course.link.replace(/\//g, "");
-        const customEn = courseSettings[sanitizedId]?.nameEn;
-        const customDe = courseSettings[sanitizedId]?.nameDe;
+  const menuData = useMemo(() => {
+    const courseMap = new Map();
 
-        return {
-          ...course,
-          text: {
-            en: customEn || course.text.en,
-            de: customDe || course.text.de,
-          },
-        };
-      }),
+    planets
+      .filter((p) => p.type === "courses" && Array.isArray(p.courses))
+      .forEach((planet) => {
+        planet.courses.forEach((course) => {
+          if (!course.link) return;
+          if (!courseMap.has(course.link)) {
+            courseMap.set(course.link, {
+              text: { ...course.text },
+              link: course.link,
+              senses: [planet.id],
+              icon: dotIconObj,
+            });
+          } else {
+            const existing = courseMap.get(course.link);
+            if (!existing.senses.includes(planet.id)) {
+              existing.senses.push(planet.id);
+            }
+          }
+        });
+      });
+
+    const courses = Array.from(courseMap.values()).map((course) => {
+      const sanitizedId = course.link.replace(/\//g, "");
+      const customEn = courseSettings[sanitizedId]?.nameEn;
+      const customDe = courseSettings[sanitizedId]?.nameDe;
+
+      return {
+        ...course,
+        text: {
+          en: customEn || course.text.en,
+          de: customDe || course.text.de,
+        },
+      };
+    });
+
+    return {
+      courses,
       infoAction: [
         {
           text: { en: "About us", de: "Über uns" },
@@ -333,9 +326,8 @@ export default function MenuDrawer({ isOpen, onClose, currentLang }) {
           icon: dotIconObj,
         },
       ],
-    }),
-    [currentLang, courseSettings],
-  );
+    };
+  }, [currentLang, courseSettings]);
 
   const displayItems = useMemo(() => {
     let results = [];

@@ -10,6 +10,7 @@ import {
   inputStyle,
   btnStyle,
 } from "./AdminStyles";
+import { useDialog } from "../../contexts/DialogContext";
 
 export default function TermsTab({
   isMobile,
@@ -17,6 +18,7 @@ export default function TermsTab({
   allowedCourses = [],
   currentLang,
 }) {
+  const { showAlert } = useDialog();
   const [termsData, setTermsData] = useState({});
   const [savingId, setSavingId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -141,7 +143,7 @@ export default function TermsTab({
         { merge: true },
       );
     } catch (error) {
-      alert("Error: " + error.message);
+      await showAlert("Error: " + error.message, { isDanger: true });
     } finally {
       setSavingId(null);
     }
@@ -323,7 +325,7 @@ export default function TermsTab({
                             fontSize: "0.65rem",
                             fontWeight: "900",
                             textTransform: "uppercase",
-                            color: "#ff4d4d",
+                            color: "#c0392b",
                             padding: "8px 12px 4px 12px",
                             opacity: 0.8,
                           }}

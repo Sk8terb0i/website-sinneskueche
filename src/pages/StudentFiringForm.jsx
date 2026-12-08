@@ -22,6 +22,9 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header/Header";
+import AtelierSelect from "../components/UI/AtelierSelect";
+import { useIsMobile } from "../hooks/useIsMobile";
+import { getCroppedImg } from "../utils/imageUtils";
 import Cropper from "react-easy-crop";
 import {
   Camera,
@@ -43,54 +46,13 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-// --- CROP & COMPRESSION HELPER FUNCTIONS ---
-const createImage = (url) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    image.addEventListener("load", () => resolve(image));
-    image.addEventListener("error", (error) => reject(error));
-    image.src = url;
-  });
-
-async function getCroppedImg(imageSrc, pixelCrop, quality = 0.7) {
-  const image = await createImage(imageSrc);
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height,
-  );
-
-  return new Promise((resolve) => {
-    canvas.toBlob(
-      (blob) => {
-        resolve(blob);
-      },
-      "image/jpeg",
-      quality,
-    );
-  });
-}
-// -------------------------------------------
-
 export default function StudentFiringForm() {
   const navigate = useNavigate();
   // FIXED: Destructured userData
   const { currentUser, userData } = useAuth();
 
   const [step, setStep] = useState("email");
-  const [activeTab, setActiveTab] = useState("active");
+  const [activeTab, setActiveTab] = useState("ready");
   const [userCode, setUserCode] = useState("");
 
   const [lang, setLang] = useState(() => {
@@ -127,9 +89,18 @@ export default function StudentFiringForm() {
   }, []);
 
   const [loading, setLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState("");
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const isMobile = useIsMobile(768);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   // FIXED: allProfiles definition
   const allProfiles = useMemo(() => {
@@ -229,11 +200,8 @@ export default function StudentFiringForm() {
   }, [currentUser, fetchPieces, fetchAbandoned]);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
     localStorage.setItem("userLanguage", lang);
     document.documentElement.lang = lang;
-    return () => window.removeEventListener("resize", handleResize);
   }, [lang]);
 
   useEffect(() => {
@@ -282,9 +250,9 @@ export default function StudentFiringForm() {
       codeTaken: "This code is already in use.",
       codeLength: "Code must be exactly 4 characters.",
       requiredFields: "Please fill out all fields.",
-      tab_active: "active",
-      tab_ready: "ready",
-      tab_done: "done",
+      tab_active: "Queued",
+      tab_ready: "Ready",
+      tab_done: "Done",
       adoptTitle: "adopt a piece",
       adoptDesc: "These pieces have been abandoned. Claim one for free!",
       claimAction: "claim piece",
@@ -292,7 +260,14 @@ export default function StudentFiringForm() {
       claimDesc: "Take ownership of this overdue piece.",
       claimConfirm: "Are you sure you want to claim this piece?",
       noAdopt: "No adoptable pieces right now.",
-      emptyTab: "currently no pieces.",
+      emptyTab: "Currently no pieces.",
+      status_bisque_pending: "In queue (bisque)",
+      status_bisque_ready: "Ready to glaze",
+      status_glaze_pending: "In queue (glaze)",
+      status_glaze_ready: "Ready for pickup",
+      status_broken: "Piece broken",
+      status_done: "Archived",
+      status_abandoned: "Adoptable",
     },
     de: {
       title: "Brenn-Registrierung",
@@ -324,9 +299,9 @@ export default function StudentFiringForm() {
       codeTaken: "Dieser Code ist bereits vergeben.",
       codeLength: "Der Code muss genau 4 Zeichen lang sein.",
       requiredFields: "Bitte fülle alle Felder aus.",
-      tab_active: "aktiv",
-      tab_ready: "bereit",
-      tab_done: "erledigt",
+      tab_active: "Warteschlange",
+      tab_ready: "Bereit",
+      tab_done: "Fertig",
       adoptTitle: "stück adoptieren",
       adoptDesc: "Diese Stücke wurden verlassen. Adoptiere eines kostenlos!",
       claimAction: "adoptieren",
@@ -334,7 +309,14 @@ export default function StudentFiringForm() {
       claimDesc: "Übernimm dieses überfällige Stück.",
       claimConfirm: "Dieses Stück wirklich als dein eigenes übernehmen?",
       noAdopt: "Momentan keine adoptierbaren Stücke.",
-      emptyTab: "aktuell keine stücke.",
+      emptyTab: "Aktuell keine Stücke.",
+      status_bisque_pending: "Warteschlange (Schrüh)",
+      status_bisque_ready: "Bereit zum Glasieren",
+      status_glaze_pending: "Warteschlange (Glasur)",
+      status_glaze_ready: "Abholbereit",
+      status_broken: "Stück kaputt",
+      status_done: "Archiv",
+      status_abandoned: "Adoptierbar",
     },
   }[lang];
 
@@ -346,14 +328,15 @@ export default function StudentFiringForm() {
 
   const handleMoveStage = async (objectId) => {
     setLoading(true);
+    setError("");
     try {
       const moveFn = httpsCallable(getFunctions(), "moveToGlazeStage");
-      await moveFn({ objectId, currentLang: lang }); // Fixed variable
+      await moveFn({ objectId, currentLang: lang });
+      setSuccess(true);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
-      setSuccess(true);
     }
   };
 
@@ -442,16 +425,27 @@ export default function StudentFiringForm() {
           "Guest";
 
     setLoading(true);
+    setLoadingStep(
+      lang === "de" ? "Foto wird optimiert..." : "Optimizing photo...",
+    );
     try {
-      const croppedBlob = await getCroppedImg(
-        imagePreview,
-        croppedAreaPixels,
-        0.7,
+      const croppedBlob = await getCroppedImg(imagePreview, croppedAreaPixels, {
+        maxSize: 1000,
+        quality: 0.78,
+      });
+
+      setLoadingStep(
+        lang === "de" ? "Foto wird hochgeladen..." : "Uploading photo...",
       );
       const storageRef = ref(storage, `firings/${Date.now()}.jpg`);
-      await uploadBytes(storageRef, croppedBlob);
+      await uploadBytes(storageRef, croppedBlob, {
+        contentType: "image/jpeg",
+      });
       const imageUrl = await getDownloadURL(storageRef);
 
+      setLoadingStep(
+        lang === "de" ? "Wird gespeichert..." : "Saving registration...",
+      );
       const registerFn = httpsCallable(getFunctions(), "registerFiringObject");
       await registerFn({
         email: finalEmail.toLowerCase(),
@@ -459,7 +453,7 @@ export default function StudentFiringForm() {
         userCode: finalCode,
         stage: "bisque",
         imageUrl,
-        currentLang: currentUser ? lang : guestLanguage, // Fallback for existing templates
+        currentLang: currentUser ? lang : guestLanguage,
         preferredLanguage: currentUser
           ? userData?.preferredLanguage || lang
           : guestLanguage,
@@ -468,9 +462,15 @@ export default function StudentFiringForm() {
 
       setSuccess(true);
     } catch (err) {
-      setError(err.message);
+      setError(
+        err?.message ||
+          (lang === "de"
+            ? "Upload fehlgeschlagen. Bitte versuche es erneut."
+            : "Upload failed. Please try again."),
+      );
     } finally {
       setLoading(false);
+      setLoadingStep("");
     }
   };
 
@@ -491,7 +491,7 @@ export default function StudentFiringForm() {
     if (obj.status === "broken") {
       key = "status_broken";
       icon = <AlertCircle size={12} />;
-      color = "#ff4d4d";
+      color = "#c0392b";
     } else if (obj.status === "done") {
       key = "status_done";
       icon = <CheckCircle size={12} />;
@@ -499,7 +499,7 @@ export default function StudentFiringForm() {
     } else if (obj.status === "abandoned") {
       key = "status_abandoned";
       icon = <AlertCircle size={12} />;
-      color = "#ff4d4d";
+      color = "#c0392b";
     } else if (obj.status === "bisque_ready") {
       key = "status_bisque_ready";
       icon = <Package size={12} />;
@@ -800,7 +800,7 @@ export default function StudentFiringForm() {
             )}
 
             <div style={tabNavContainer} className="hide-scrollbar">
-              {["active", "ready", "done"].map((tab) => (
+              {["ready", "active", "done"].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
@@ -1211,15 +1211,14 @@ export default function StudentFiringForm() {
                   required
                   style={inputStyle}
                 />
-                <select
+                <AtelierSelect
                   value={guestLanguage}
-                  onChange={(e) => setGuestLanguage(e.target.value)}
-                  required
-                  style={inputStyle}
-                >
-                  <option value="en">English</option>
-                  <option value="de">Deutsch</option>
-                </select>
+                  onChange={(val) => setGuestLanguage(val)}
+                  options={[
+                    { value: "en", label: "English" },
+                    { value: "de", label: "Deutsch" },
+                  ]}
+                />
               </div>
             )}
 
@@ -1276,19 +1275,25 @@ export default function StudentFiringForm() {
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 ref={fileInputRef}
                 style={{ display: "none" }}
                 onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    setImageFile(file);
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      setImagePreview(reader.result);
-                    };
-                    reader.readAsDataURL(file);
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (file.type && !file.type.startsWith("image/")) {
+                    setError(
+                      lang === "de"
+                        ? "Bitte wähle eine Bilddatei aus."
+                        : "Please select an image file.",
+                    );
+                    return;
                   }
+                  setError("");
+                  setImageFile(file);
+                  setZoom(1);
+                  setCrop({ x: 0, y: 0 });
+                  setImagePreview(URL.createObjectURL(file));
                 }}
               />
             </div>
@@ -1306,7 +1311,7 @@ export default function StudentFiringForm() {
               ) : (
                 <UploadCloud size={22} />
               )}
-              {loading ? labels.processing : labels.submit}
+              {loading ? loadingStep || labels.processing : labels.submit}
             </button>
           </form>
         )}
@@ -1404,7 +1409,7 @@ export default function StudentFiringForm() {
         {error && (
           <p
             style={{
-              color: "#ff4d4d",
+              color: "#c0392b",
               textAlign: "center",
               marginTop: "1rem",
               fontWeight: "600",
@@ -1415,7 +1420,7 @@ export default function StudentFiringForm() {
         )}
       </div>
 
-      <style>{`.spinner { animation: spin 1s linear infinite; } @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } .hide-scrollbar::-webkit-scrollbar { display: none; } .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } .custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: rgba(28, 7, 0, 0.03); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(202, 175, 243, 0.8); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9960a8; }`}</style>
+      <style>{`.hide-scrollbar::-webkit-scrollbar { display: none; } .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } .custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: rgba(28, 7, 0, 0.03); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(202, 175, 243, 0.8); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9960a8; }`}</style>
     </div>
   );
 }
@@ -1423,7 +1428,7 @@ export default function StudentFiringForm() {
 // --- STYLES ---
 const containerStyle = {
   minHeight: "100vh",
-  backgroundColor: "#fffce3",
+  backgroundColor: "#fdf8e1",
   padding: "100px 1.2rem 2rem",
   fontFamily: "Satoshi, sans-serif",
   color: "#1c0700",

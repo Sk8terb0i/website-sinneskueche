@@ -98,3 +98,16 @@ textarea {
   background: rgba(28, 7, 0, 0.1); /* Dark brown accent, low opacity */
   border-radius: 10px;
 }
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}

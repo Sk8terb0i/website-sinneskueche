@@ -568,7 +568,7 @@ export default function AuthOverlay({ isOpen, onClose, currentLang }) {
                         style={{
                           background: "none",
                           border: "none",
-                          color: "#ff4d4d",
+                          color: "#c0392b",
                           cursor: "pointer",
                           padding: "4px",
                           display: "flex",
@@ -684,11 +684,11 @@ const styles = {
     opacity: 0.8,
   },
   error: {
-    color: "#ff4d4d",
+    color: "#c0392b",
     fontSize: "0.8rem",
     textAlign: "center",
     marginBottom: "1rem",
-    backgroundColor: "#ff4d4d10",
+    backgroundColor: "#c0392b10",
     padding: "10px",
     borderRadius: "12px",
     fontFamily: "Satoshi",

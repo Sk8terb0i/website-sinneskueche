@@ -237,7 +237,7 @@ export default function PrinterTab({ isMobile, currentLang, adminData }) {
                   color: isSelected
                     ? "#fffce3"
                     : isBlocked
-                      ? "#ff0000"
+                      ? "#c0392b"
                       : "#1c0700",
                   border:
                     isBooked && !isSelected ? "2px solid #caaff3" : "none",
@@ -351,7 +351,7 @@ export default function PrinterTab({ isMobile, currentLang, adminData }) {
                     padding: "8px",
                     borderRadius: "8px",
                     border: "1px solid rgba(0,0,0,0.1)",
-                    background: "rgba(255, 252, 227, 0.4)",
+                    background: "#fdf8e1",
                     color: "#1c0700",
                   }}
                 />
@@ -375,7 +375,7 @@ export default function PrinterTab({ isMobile, currentLang, adminData }) {
                     padding: "8px",
                     borderRadius: "8px",
                     border: "1px solid rgba(0,0,0,0.1)",
-                    background: "rgba(255, 252, 227, 0.4)",
+                    background: "#fdf8e1",
                     color: "#1c0700",
                   }}
                 />
@@ -405,8 +405,8 @@ export default function PrinterTab({ isMobile, currentLang, adminData }) {
                 style={{
                   ...S.secondaryBtnStyle(isMobile),
                   marginTop: "10px",
-                  borderColor: "#ff4d4d",
-                  color: "#ff4d4d",
+                  borderColor: "#c0392b",
+                  color: "#c0392b",
                 }}
               >
                 <ShieldAlert size={14} style={{ marginRight: "5px" }} /> Block
@@ -461,7 +461,7 @@ export default function PrinterTab({ isMobile, currentLang, adminData }) {
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#ff4d4d",
+                    color: "#c0392b",
                     cursor: "pointer",
                   }}
                 >

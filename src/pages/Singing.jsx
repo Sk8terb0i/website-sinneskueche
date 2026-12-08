@@ -484,19 +484,6 @@ export default function Singing({ currentLang, setCurrentLang }) {
             gap: "2px", // Clean spacing between title and button
           }}
         >
-          {/* Section Title - Slightly larger for a bold statement */}
-          <h3
-            style={{
-              fontFamily: "Harmond-SemiBoldCondensed",
-              fontSize: "2.2rem",
-              margin: 0,
-              color: "#1c0700",
-              textAlign: "center",
-            }}
-          >
-            {current.trialTitle}
-          </h3>
-
           <a
             href="https://www.instrumentor.ch/de/luca-koch/anmelden"
             target="_blank"

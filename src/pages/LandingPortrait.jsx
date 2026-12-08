@@ -19,9 +19,29 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
   const [scrollDirection, setScrollDirection] = useState("down");
   const [isLoaded, setIsLoaded] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isSwitchingView, setIsSwitchingView] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [courseVisibility, setCourseVisibility] = useState({});
+  const [isVisibilityLoaded, setIsVisibilityLoaded] = useState(false);
   const [isCourseView, setIsCourseView] = useState(false);
+  const switchTimersRef = useRef([]);
+
+  useEffect(() => {
+    const urls = [
+      viewMoonIcons?.senses?.[currentLang],
+      viewMoonIcons?.courseView?.[currentLang],
+    ].filter(Boolean);
+    urls.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, [currentLang]);
+
+  useEffect(() => {
+    return () => {
+      switchTimersRef.current.forEach((id) => clearTimeout(id));
+    };
+  }, []);
 
   const [viewport, setViewport] = useState({
     width: window.innerWidth,
@@ -103,6 +123,8 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
         setCourseVisibility(visibilityMap);
       } catch (err) {
         console.error("Error fetching course visibility:", err);
+      } finally {
+        setIsVisibilityLoaded(true);
       }
     };
     fetchVisibility();
@@ -162,9 +184,10 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
   const touchLocked = useRef(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoaded(true), 100);
+    if (!isVisibilityLoaded) return;
+    const timer = setTimeout(() => setIsLoaded(true), 50);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isVisibilityLoaded]);
 
   const handleReset = () => {
     if (activeIndex === null || isResetting || isMenuOpenRef.current) return;
@@ -180,18 +203,32 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
 
   const handleToggleCourseView = (e) => {
     e.stopPropagation();
-    if (isResetting || isMenuOpenRef.current) return;
-    setIsResetting(true);
+    if (isResetting || isSwitchingView || isMenuOpenRef.current) return;
+
+    switchTimersRef.current.forEach((id) => clearTimeout(id));
+    switchTimersRef.current = [];
+
+    setIsSwitchingView(true);
     setIsLoaded(false);
-    setTimeout(() => {
+
+    const swapTimer = setTimeout(() => {
       setIsCourseView((prev) => !prev);
       setActiveIndex(null);
       setPreviousIndex(null);
-      setTimeout(() => {
-        setIsLoaded(true);
-        setIsResetting(false);
-      }, 50);
-    }, 600);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setIsLoaded(true);
+        });
+      });
+
+      const doneTimer = setTimeout(() => {
+        setIsSwitchingView(false);
+      }, 450);
+      switchTimersRef.current.push(doneTimer);
+    }, 220);
+
+    switchTimersRef.current.push(swapTimer);
   };
 
   const handleSunClick = (e) => {
@@ -320,12 +357,25 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
 
   const springEase = "cubic-bezier(0.34, 1.56, 0.64, 1)";
   const smoothEase = "cubic-bezier(0.4, 0, 0.2, 1)";
-  const currentEase = previousIndex === null ? springEase : smoothEase;
-  const movementDuration = isResetting
-    ? "0.6s"
-    : activeIndex === null
-      ? "1.5s"
-      : "0.8s";
+  const currentEase = isSwitchingView
+    ? smoothEase
+    : previousIndex === null
+      ? springEase
+      : smoothEase;
+  const movementDuration = isSwitchingView
+    ? isLoaded
+      ? "0.45s"
+      : "0.22s"
+    : isResetting
+      ? "0.6s"
+      : activeIndex === null
+        ? "1.5s"
+        : "0.8s";
+  const opacityDuration = isSwitchingView
+    ? isLoaded
+      ? "0.35s"
+      : "0.18s"
+    : "0.5s";
 
   useEffect(() => {
     if (activeIndex !== null && !hasShiftedLeft) {
@@ -398,7 +448,10 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
           height: sunSize,
           transform: "translateX(-50%)",
           transition: `opacity 0.3s ease-out`,
-          opacity: activeIndex === null && (isLoaded || isResetting) ? 1 : 0,
+          opacity:
+            activeIndex === null && (isLoaded || isResetting || isSwitchingView)
+              ? 1
+              : 0,
           pointerEvents: activeIndex === null && !isMenuOpen ? "auto" : "none",
           display: "flex",
           alignItems: "center",
@@ -436,18 +489,26 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
             left: `calc(50% - ${moonOffsetX}px)`,
             width: "62px",
             height: "62px",
-            transform: "translate(-50%, -50%)",
+            transform: isSwitchingView
+              ? "translate(-50%, -50%) scale(0.88) rotate(180deg)"
+              : "translate(-50%, -50%)",
+            opacity: isSwitchingView ? 0.75 : 1,
             zIndex: 3,
             cursor: "pointer",
-            transition: "transform 0.3s ease",
+            transition: "transform 0.25s ease, opacity 0.2s ease",
           }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.transform =
-              "translate(-50%, -50%) scale(1.15)")
-          }
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.transform = "translate(-50%, -50%) scale(1)")
-          }
+          onMouseEnter={(e) => {
+            if (!isSwitchingView) {
+              e.currentTarget.style.transform =
+                "translate(-50%, -50%) scale(1.15)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!isSwitchingView) {
+              e.currentTarget.style.transform =
+                "translate(-50%, -50%) scale(1)";
+            }
+          }}
         >
           <img
             src={
@@ -473,9 +534,10 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
           alignItems: "center",
           gap: activeIndex !== null ? expandedGap : normalGap,
           transform: `translateY(${translateY}px)`,
-          transition: isResetting
-            ? "none"
-            : `transform ${movementDuration} ${currentEase}, gap 0.5s`,
+          transition:
+            isResetting || isSwitchingView
+              ? "none"
+              : `transform ${movementDuration} ${currentEase}, gap 0.5s`,
           width: "fit-content",
           zIndex: 2,
         }}
@@ -505,7 +567,7 @@ export default function LandingPortrait({ currentLang, setCurrentLang }) {
                 zIndex: 2,
                 opacity: isLoaded && isVisible ? 1 : 0,
                 pointerEvents: isVisible && !isMenuOpen ? "auto" : "none",
-                transition: `transform ${movementDuration} ${currentEase}, translate ${movementDuration} ${currentEase}, opacity 0.5s ease`,
+                transition: `transform ${movementDuration} ${currentEase}, translate ${movementDuration} ${currentEase}, opacity ${opacityDuration} ease`,
                 position: "relative",
                 transformOrigin: !isAtelier
                   ? `center ${radius}px`

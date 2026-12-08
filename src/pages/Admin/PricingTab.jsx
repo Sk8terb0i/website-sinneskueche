@@ -28,6 +28,7 @@ import {
   toggleContainerStyle,
   toggleOptionStyle,
 } from "./AdminStyles";
+import { useDialog } from "../../contexts/DialogContext";
 
 export default function PricingTab({
   isMobile,
@@ -35,6 +36,7 @@ export default function PricingTab({
   allowedCourses = [],
   currentLang,
 }) {
+  const { showAlert } = useDialog();
   const [priceData, setPriceData] = useState({});
   const [savingPriceId, setSavingPriceId] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState("");
@@ -333,7 +335,10 @@ export default function PricingTab({
   };
 
   const addSpecialEvent = (courseId) => {
-    if (!newEventEn.trim() || !newEventDe.trim()) return alert(labels.errNames);
+    if (!newEventEn.trim() || !newEventDe.trim()) {
+      showAlert(labels.errNames, { isDanger: true });
+      return;
+    }
     const currentEvents = priceData[courseId]?.specialEvents || [];
 
     const parsedTimeSlots = newEventTimeSlots
@@ -441,7 +446,7 @@ export default function PricingTab({
       });
       await fetchPrices();
     } catch (error) {
-      alert("Error saving: " + error.message);
+      await showAlert("Error saving: " + error.message, { isDanger: true });
     } finally {
       setSavingPriceId(null);
     }
@@ -646,7 +651,7 @@ export default function PricingTab({
                             fontSize: "0.65rem",
                             fontWeight: "900",
                             textTransform: "uppercase",
-                            color: "#ff4d4d",
+                            color: "#c0392b",
                             padding: "8px 12px 4px 12px",
                             opacity: 0.8,
                           }}
@@ -1121,7 +1126,7 @@ export default function PricingTab({
                             style={{
                               background: "none",
                               border: "none",
-                              color: "#ff4d4d",
+                              color: "#c0392b",
                               padding: "10px",
                               cursor: "pointer",
                             }}
@@ -1552,7 +1557,7 @@ export default function PricingTab({
                                 style={{
                                   background: "none",
                                   border: "none",
-                                  color: "#ff4d4d",
+                                  color: "#c0392b",
                                   cursor: "pointer",
                                   padding: "4px",
                                   display: "flex",
@@ -2158,7 +2163,7 @@ export default function PricingTab({
                                     style={{
                                       background: "none",
                                       border: "none",
-                                      color: "#ff4d4d",
+                                      color: "#c0392b",
                                       cursor: "pointer",
                                       padding: "4px",
                                     }}
@@ -2717,7 +2722,7 @@ export default function PricingTab({
                                 style={{
                                   background: "none",
                                   border: "none",
-                                  color: "#ff4d4d",
+                                  color: "#c0392b",
                                   cursor: "pointer",
                                   padding: "4px",
                                 }}

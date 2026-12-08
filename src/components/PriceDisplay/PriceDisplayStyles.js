@@ -246,7 +246,7 @@ export const guestInputStyle = {
   borderRadius: "12px",
   border: "1px solid rgba(28, 7, 0, 0.1)",
   fontFamily: "Satoshi",
-  fontSize: "0.9rem",
+  fontSize: "1rem",
   background: "#fdf8e1",
   width: "100%",
   boxSizing: "border-box",

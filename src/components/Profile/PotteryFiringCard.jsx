@@ -21,6 +21,9 @@ import {
 } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
+import AtelierSelect from "../UI/AtelierSelect";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { getCroppedImg } from "../../utils/imageUtils";
 import Cropper from "react-easy-crop";
 import {
   Camera,
@@ -39,45 +42,6 @@ import {
   Package,
   User,
 } from "lucide-react";
-
-const createImage = (url) =>
-  new Promise((resolve, reject) => {
-    const image = new Image();
-    image.addEventListener("load", () => resolve(image));
-    image.addEventListener("error", (error) => reject(error));
-    image.src = url;
-  });
-
-async function getCroppedImg(imageSrc, pixelCrop, quality = 0.7) {
-  const image = await createImage(imageSrc);
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-
-  ctx.drawImage(
-    image,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    pixelCrop.width,
-    pixelCrop.height,
-  );
-
-  return new Promise((resolve) => {
-    canvas.toBlob(
-      (blob) => {
-        resolve(blob);
-      },
-      "image/jpeg",
-      quality,
-    );
-  });
-}
 
 export default function PotteryFiringCard({ currentLang }) {
   const navigate = useNavigate();
@@ -112,9 +76,18 @@ export default function PotteryFiringCard({ currentLang }) {
   }, []);
 
   const [loading, setLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState("");
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  const isMobile = useIsMobile(768);
+
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith("blob:")) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
 
   const allProfiles = useMemo(() => {
     const profiles = [
@@ -185,12 +158,6 @@ export default function PotteryFiringCard({ currentLang }) {
     };
     initUser();
   }, [currentUser, fetchPieces, fetchAbandoned]);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   const fileInputRef = useRef(null);
 
@@ -410,20 +377,33 @@ export default function PotteryFiringCard({ currentLang }) {
           "Guest";
 
     setLoading(true);
+    setLoadingStep(
+      currentLang === "de" ? "Foto wird optimiert..." : "Optimizing photo...",
+    );
     try {
-      const croppedBlob = await getCroppedImg(
-        imagePreview,
-        croppedAreaPixels,
-        0.7,
+      const croppedBlob = await getCroppedImg(imagePreview, croppedAreaPixels, {
+        maxSize: 1000,
+        quality: 0.78,
+      });
+
+      setLoadingStep(
+        currentLang === "de"
+          ? "Foto wird hochgeladen..."
+          : "Uploading photo...",
       );
       const storageRef = ref(storage, `firings/${Date.now()}.jpg`);
-      await uploadBytes(storageRef, croppedBlob);
+      await uploadBytes(storageRef, croppedBlob, {
+        contentType: "image/jpeg",
+      });
       const imageUrl = await getDownloadURL(storageRef);
 
+      setLoadingStep(
+        currentLang === "de" ? "Wird gespeichert..." : "Saving registration...",
+      );
       const registerFn = httpsCallable(getFunctions(), "registerFiringObject");
       await registerFn({
         email: finalEmail.toLowerCase(),
-        name: finalName, // Now sending the specific attendee name
+        name: finalName,
         userCode: finalCode,
         stage: "bisque",
         imageUrl,
@@ -433,9 +413,15 @@ export default function PotteryFiringCard({ currentLang }) {
 
       setSuccess(true);
     } catch (err) {
-      setError(err.message);
+      setError(
+        err?.message ||
+          (currentLang === "de"
+            ? "Upload fehlgeschlagen. Bitte versuche es erneut."
+            : "Upload failed. Please try again."),
+      );
     } finally {
       setLoading(false);
+      setLoadingStep("");
     }
   };
 
@@ -1064,17 +1050,14 @@ export default function PotteryFiringCard({ currentLang }) {
                     ? "Wem gehört das?"
                     : "Who does this belong to?"}
                 </label>
-                <select
+                <AtelierSelect
                   value={selectedProfileId}
-                  onChange={(e) => setSelectedProfileId(e.target.value)}
-                  style={inputStyle}
-                >
-                  {allProfiles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedProfileId(val)}
+                  options={allProfiles.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                  }))}
+                />
               </div>
             )}
 
@@ -1168,19 +1151,25 @@ export default function PotteryFiringCard({ currentLang }) {
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 ref={fileInputRef}
                 style={{ display: "none" }}
                 onChange={(e) => {
-                  const file = e.target.files[0];
-                  if (file) {
-                    setImageFile(file);
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      setImagePreview(reader.result);
-                    };
-                    reader.readAsDataURL(file);
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  if (file.type && !file.type.startsWith("image/")) {
+                    setError(
+                      currentLang === "de"
+                        ? "Bitte wähle eine Bilddatei aus."
+                        : "Please select an image file.",
+                    );
+                    return;
                   }
+                  setError("");
+                  setImageFile(file);
+                  setZoom(1);
+                  setCrop({ x: 0, y: 0 });
+                  setImagePreview(URL.createObjectURL(file));
                 }}
               />
             </div>
@@ -1198,7 +1187,7 @@ export default function PotteryFiringCard({ currentLang }) {
               ) : (
                 <UploadCloud size={20} />
               )}
-              {loading ? labels.processing : labels.submit}
+              {loading ? loadingStep || labels.processing : labels.submit}
             </button>
           </form>
         )}
@@ -1359,7 +1348,7 @@ export default function PotteryFiringCard({ currentLang }) {
         {error && (
           <p
             style={{
-              color: "#9960a8",
+              color: "#c0392b",
               textAlign: "center",
               marginTop: "1rem",
               fontWeight: "600",
@@ -1370,7 +1359,7 @@ export default function PotteryFiringCard({ currentLang }) {
         )}
       </div>
 
-      <style>{`.spinner { animation: spin 1s linear infinite; } @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } .hide-scrollbar::-webkit-scrollbar { display: none; } .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } .custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: rgba(28, 7, 0, 0.03); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(202, 175, 243, 0.8); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9960a8; }`}</style>
+      <style>{`.hide-scrollbar::-webkit-scrollbar { display: none; } .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } .custom-scrollbar::-webkit-scrollbar { width: 6px; } .custom-scrollbar::-webkit-scrollbar-track { background: rgba(28, 7, 0, 0.03); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(202, 175, 243, 0.8); border-radius: 10px; } .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #9960a8; }`}</style>
     </div>
   );
 }

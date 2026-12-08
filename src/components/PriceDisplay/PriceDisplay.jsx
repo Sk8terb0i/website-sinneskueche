@@ -19,29 +19,15 @@ import {
   Check,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useDialog } from "../../contexts/DialogContext";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { getCreditKey, formatDate } from "../../utils/courseUtils";
 import BookingSummary from "./BookingSummary";
 import * as S from "./PriceDisplayStyles";
 
-const courseMapping = {
-  "/pottery": "pottery tuesdays",
-  "/artistic-vision": "artistic vision",
-  "/get-ink": "get ink!",
-  "/singing": "vocal coaching",
-  "/extended-voice-lab": "extended voice lab",
-  "/performing-words": "performing words",
-  "/singing-basics": "singing basics weekend",
-};
-const getCreditKey = (path) =>
-  courseMapping[path] || (path ? path.replace(/\//g, "") : "workshop");
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : dateStr;
-};
-
 export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
   const { currentUser, userData } = useAuth();
+  const { showAlert } = useDialog();
   const navigate = useNavigate();
   const [pricing, setPricing] = useState(null);
   const [pricingMap, setPricingMap] = useState({}); // New State
@@ -61,7 +47,7 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
     email: "",
   });
   const [currentViewDate, setCurrentViewDate] = useState(new Date());
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const isMobile = useIsMobile(1024);
   const [isMobileExpanded, setIsMobileExpanded] = useState(true);
   const [hasBookedBefore, setHasBookedBefore] = useState(false);
   const [requestedDates, setRequestedDates] = useState([]);
@@ -449,6 +435,13 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
     } catch (err) {
       console.error(err);
       setIsProcessing(false);
+      await showAlert(
+        err?.message ||
+          (currentLang === "de"
+            ? "Buchung mit Guthaben fehlgeschlagen. Bitte versuche es erneut."
+            : "Booking with credits failed. Please try again."),
+        { isDanger: true },
+      );
     }
   };
 
@@ -678,6 +671,13 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
     } catch (err) {
       console.error(err);
       setIsProcessing(false);
+      await showAlert(
+        err?.message ||
+          (currentLang === "de"
+            ? "Zahlung oder Buchung fehlgeschlagen. Bitte versuche es erneut."
+            : "Checkout failed. Please try again."),
+        { isDanger: true },
+      );
     }
   };
 
@@ -715,6 +715,13 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
       navigate("/success?type=request&status=submitted");
     } catch (err) {
       console.error(err);
+      await showAlert(
+        err?.message ||
+          (currentLang === "de"
+            ? "Anfrage konnte nicht gesendet werden. Bitte versuche es erneut."
+            : "Could not submit your request. Please try again."),
+        { isDanger: true },
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -798,440 +805,467 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
         }}
       >
         <div style={S.calendarCardStyle(isMobile, selectedDates.length > 0)}>
-          <div style={S.calendarHeaderStyle(isMobile)}>
-            <button
-              onClick={() => setCurrentViewDate(new Date(year, month - 1))}
-              style={S.navBtnStyle}
-            >
-              <ChevronLeft size={20} />
-            </button>
-            <h4 style={S.monthLabelStyle(isMobile)}>
-              {monthName} {year}
-            </h4>
-            <button
-              onClick={() => setCurrentViewDate(new Date(year, month + 1))}
-              style={S.navBtnStyle}
-            >
-              <ChevronRight size={20} />
-            </button>
-          </div>
-          <div style={S.calendarGridStyle(isMobile)}>
-            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-              <div key={i} style={S.dayOfWeekStyle(isMobile)}>
-                {d}
+          {loading ? (
+            <div style={S.initialLoaderStyle}>
+              <Loader2 className="spinner" size={38} color="#9960a8" />
+            </div>
+          ) : (
+            <>
+              <div style={S.calendarHeaderStyle(isMobile)}>
+                <button
+                  onClick={() => setCurrentViewDate(new Date(year, month - 1))}
+                  style={S.navBtnStyle}
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <h4 style={S.monthLabelStyle(isMobile)}>
+                  {monthName} {year}
+                </h4>
+                <button
+                  onClick={() => setCurrentViewDate(new Date(year, month + 1))}
+                  style={S.navBtnStyle}
+                >
+                  <ChevronRight size={20} />
+                </button>
               </div>
-            ))}
-            {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map(
-              (_, i) => (
-                <div key={i} />
-              ),
-            )}
-            {[...Array(new Date(year, month + 1, 0).getDate())].map((_, i) => {
-              const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+              <div style={S.calendarGridStyle(isMobile)}>
+                {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                  <div key={i} style={S.dayOfWeekStyle(isMobile)}>
+                    {d}
+                  </div>
+                ))}
+                {[...Array((new Date(year, month, 1).getDay() + 6) % 7)].map(
+                  (_, i) => (
+                    <div key={i} />
+                  ),
+                )}
+                {[...Array(new Date(year, month + 1, 0).getDate())].map(
+                  (_, i) => {
+                    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
 
-              // 1. Find ALL events on this specific date
-              const eventsOnThisDate = availableDates.filter(
-                (e) => e.date === dateStr,
-              );
+                    // 1. Find ALL events on this specific date
+                    const eventsOnThisDate = availableDates.filter(
+                      (e) => e.date === dateStr,
+                    );
 
-              // 2. Filter these events by active course filters and add-on filters
-              const visibleEvents = eventsOnThisDate.filter((ev) => {
-                // Course Filter
-                if (!activeFilters.includes(ev.link)) return false;
+                    // 2. Filter these events by active course filters and add-on filters
+                    const visibleEvents = eventsOnThisDate.filter((ev) => {
+                      // Course Filter
+                      if (!activeFilters.includes(ev.link)) return false;
 
-                // Add-on Filter
-                const courseSchedule = scheduleData?.[ev.link];
-                const assigned =
-                  courseSchedule?.specialAssignments?.[ev.id] || [];
-                const assignedIds = Array.isArray(assigned)
-                  ? assigned
-                  : [assigned];
+                      // Add-on Filter
+                      const courseSchedule = scheduleData?.[ev.link];
+                      const assigned =
+                        courseSchedule?.specialAssignments?.[ev.id] || [];
+                      const assignedIds = Array.isArray(assigned)
+                        ? assigned
+                        : [assigned];
 
-                const courseAddonIds = (
-                  pricingMap[ev.link]?.specialEvents || []
-                ).map((se) => se.id);
-                const activeFiltersForThisCourse = activeAddonFilters.filter(
-                  (id) => courseAddonIds.includes(id),
-                );
-
-                if (activeFiltersForThisCourse.length > 0) {
-                  return assignedIds.some((id) =>
-                    activeAddonFilters.includes(id),
-                  );
-                }
-                return true;
-              });
-
-              // 3. Pick the "Best" event to show as the primary dot (Prefer the exact course path if available)
-              let realEvent =
-                visibleEvents.find((ev) => ev.link === coursePath) ||
-                visibleEvents[0] ||
-                null;
-
-              // 2. Check if the date is in the past
-              const cellDate = new Date(year, month, i + 1);
-              const today = new Date();
-              today.setHours(0, 0, 0, 0);
-              const isPast = cellDate < today;
-
-              const evPricing = realEvent
-                ? pricingMap[realEvent.link]
-                : pricing;
-
-              // 3. Determine if the date is full
-              const isRealEventFull =
-                realEvent &&
-                evPricing?.hasCapacity &&
-                (eventBookingCounts[realEvent.id] || 0) >=
-                  parseInt(evPricing.capacity);
-              const isRequestedByOther = requestedDates.includes(dateStr);
-              const isFull = isRealEventFull || isRequestedByOther;
-
-              // 4. Create a "Virtual Event" if we are in Request Mode and the date is valid
-              let event = realEvent;
-              if (evPricing?.isRequestOnly && !realEvent && !isPast) {
-                event = {
-                  id: `request_${dateStr}`,
-                  date: dateStr,
-                  time: "To be agreed", // Placeholder time for requests
-                  isVirtual: true, // Flag so we don't show the purple dot
-                };
-              }
-
-              // Ensure past dates without real events are completely unclickable
-              if (isPast && !realEvent) {
-                event = null;
-              }
-
-              const isSelected = selectedDates.find((d) => d.id === event?.id);
-
-              const courseSchedule = scheduleData?.[event?.link || coursePath];
-              const rawAddons =
-                event && courseSchedule?.specialAssignments
-                  ? courseSchedule.specialAssignments[event.id]
-                  : [];
-
-              const activeAddons = Array.isArray(rawAddons)
-                ? rawAddons
-                : rawAddons
-                  ? [rawAddons]
-                  : [];
-
-              const palette = getCoursePalette(event?.link || coursePath);
-
-              return (
-                <div
-                  key={i}
-                  onClick={() => {
-                    if (!event || isFull || isPast) return; // Prevent clicking invalid dates
-                    setSelectedDates((prev) => {
-                      if (prev.find((x) => x.id === event.id)) {
-                        return prev.filter((x) => x.id !== event.id);
-                      } else {
-                        // Determine the initial name for the first ticket
-                        const initialName = currentUser
-                          ? `${userData?.firstName || ""} ${userData?.lastName || ""}`.trim()
-                          : `${guestInfo.firstName} ${guestInfo.lastName}`.trim();
-                        let autoAddons = [];
-                        let hasMandatoryInCart = prev.some((d) =>
-                          d.selectedAddons?.some((aid) => {
-                            const idToCheck =
-                              typeof aid === "string" ? aid : aid.id;
-                            const def = pricing?.specialEvents?.find(
-                              (se) => se.id === idToCheck,
-                            );
-                            return def?.isMandatory;
-                          }),
+                      const courseAddonIds = (
+                        pricingMap[ev.link]?.specialEvents || []
+                      ).map((se) => se.id);
+                      const activeFiltersForThisCourse =
+                        activeAddonFilters.filter((id) =>
+                          courseAddonIds.includes(id),
                         );
 
-                        if (!currentUser || !hasBookedBefore) {
-                          activeAddons.forEach((aid) => {
-                            const def = evPricing?.specialEvents?.find(
-                              (se) => se.id === aid,
-                            );
+                      if (activeFiltersForThisCourse.length > 0) {
+                        return assignedIds.some((id) =>
+                          activeAddonFilters.includes(id),
+                        );
+                      }
+                      return true;
+                    });
 
-                            // UPDATED: Check if completed in profile OR already booked for the future
-                            const isAlreadyDone =
-                              userData?.completedAddons?.includes(aid) ||
-                              userBookedAddonIds.includes(aid);
+                    // 3. Pick the "Best" event to show as the primary dot (Prefer the exact course path if available)
+                    let realEvent =
+                      visibleEvents.find((ev) => ev.link === coursePath) ||
+                      visibleEvents[0] ||
+                      null;
 
-                            if (
-                              def?.isMandatory &&
-                              !hasMandatoryInCart &&
-                              !isAlreadyDone
-                            ) {
-                              if (def.timeSlots && def.timeSlots.length > 0) {
-                                autoAddons.push({
-                                  id: aid,
-                                  time: `${def.timeSlots[0].startTime}-${def.timeSlots[0].endTime}`,
+                    // 2. Check if the date is in the past
+                    const cellDate = new Date(year, month, i + 1);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const isPast = cellDate < today;
+
+                    const evPricing = realEvent
+                      ? pricingMap[realEvent.link]
+                      : pricing;
+
+                    // 3. Determine if the date is full
+                    const isRealEventFull =
+                      realEvent &&
+                      evPricing?.hasCapacity &&
+                      (eventBookingCounts[realEvent.id] || 0) >=
+                        parseInt(evPricing.capacity);
+                    const isRequestedByOther = requestedDates.includes(dateStr);
+                    const isFull = isRealEventFull || isRequestedByOther;
+
+                    // 4. Create a "Virtual Event" if we are in Request Mode and the date is valid
+                    let event = realEvent;
+                    if (evPricing?.isRequestOnly && !realEvent && !isPast) {
+                      event = {
+                        id: `request_${dateStr}`,
+                        date: dateStr,
+                        time: "To be agreed", // Placeholder time for requests
+                        isVirtual: true, // Flag so we don't show the purple dot
+                      };
+                    }
+
+                    // Ensure past dates without real events are completely unclickable
+                    if (isPast && !realEvent) {
+                      event = null;
+                    }
+
+                    const isSelected = selectedDates.find(
+                      (d) => d.id === event?.id,
+                    );
+
+                    const courseSchedule =
+                      scheduleData?.[event?.link || coursePath];
+                    const rawAddons =
+                      event && courseSchedule?.specialAssignments
+                        ? courseSchedule.specialAssignments[event.id]
+                        : [];
+
+                    const activeAddons = Array.isArray(rawAddons)
+                      ? rawAddons
+                      : rawAddons
+                        ? [rawAddons]
+                        : [];
+
+                    const palette = getCoursePalette(event?.link || coursePath);
+
+                    return (
+                      <div
+                        key={i}
+                        onClick={() => {
+                          if (!event || isFull || isPast) return; // Prevent clicking invalid dates
+                          setSelectedDates((prev) => {
+                            if (prev.find((x) => x.id === event.id)) {
+                              return prev.filter((x) => x.id !== event.id);
+                            } else {
+                              // Determine the initial name for the first ticket
+                              const initialName = currentUser
+                                ? `${userData?.firstName || ""} ${userData?.lastName || ""}`.trim()
+                                : `${guestInfo.firstName} ${guestInfo.lastName}`.trim();
+                              let autoAddons = [];
+                              let hasMandatoryInCart = prev.some((d) =>
+                                d.selectedAddons?.some((aid) => {
+                                  const idToCheck =
+                                    typeof aid === "string" ? aid : aid.id;
+                                  const def = pricing?.specialEvents?.find(
+                                    (se) => se.id === idToCheck,
+                                  );
+                                  return def?.isMandatory;
+                                }),
+                              );
+
+                              if (!currentUser || !hasBookedBefore) {
+                                activeAddons.forEach((aid) => {
+                                  const def = evPricing?.specialEvents?.find(
+                                    (se) => se.id === aid,
+                                  );
+
+                                  // UPDATED: Check if completed in profile OR already booked for the future
+                                  const isAlreadyDone =
+                                    userData?.completedAddons?.includes(aid) ||
+                                    userBookedAddonIds.includes(aid);
+
+                                  if (
+                                    def?.isMandatory &&
+                                    !hasMandatoryInCart &&
+                                    !isAlreadyDone
+                                  ) {
+                                    if (
+                                      def.timeSlots &&
+                                      def.timeSlots.length > 0
+                                    ) {
+                                      autoAddons.push({
+                                        id: aid,
+                                        time: `${def.timeSlots[0].startTime}-${def.timeSlots[0].endTime}`,
+                                      });
+                                    } else {
+                                      autoAddons.push(aid);
+                                    }
+                                    hasMandatoryInCart = true;
+                                  }
                                 });
-                              } else {
-                                autoAddons.push(aid);
                               }
-                              hasMandatoryInCart = true;
+                              return [
+                                ...prev,
+                                {
+                                  ...event,
+                                  count: 1,
+                                  attendees: [
+                                    {
+                                      profileId: currentUser ? "main" : null,
+                                      name: initialName || "",
+                                      selectedAddons: (() => {
+                                        let auto = [];
+                                        // Use our new helper to check the "main" user's history
+                                        const history =
+                                          getProfileHistory("main");
+
+                                        activeAddons.forEach((aid) => {
+                                          const def =
+                                            evPricing?.specialEvents?.find(
+                                              (se) => se.id === aid,
+                                            );
+
+                                          // Check if THIS specific person needs this mandatory addon
+                                          const isAlreadyDone =
+                                            history.includes(aid);
+
+                                          if (
+                                            def?.isMandatory &&
+                                            !isAlreadyDone
+                                          ) {
+                                            if (def.timeSlots?.length > 0) {
+                                              auto.push({
+                                                id: aid,
+                                                time: `${def.timeSlots[0].startTime}-${def.timeSlots[0].endTime}`,
+                                              });
+                                            } else {
+                                              auto.push(aid);
+                                            }
+                                          }
+                                        });
+                                        return auto;
+                                      })(),
+                                    },
+                                  ],
+                                },
+                              ];
                             }
                           });
-                        }
-                        return [
-                          ...prev,
-                          {
-                            ...event,
-                            count: 1,
-                            attendees: [
-                              {
-                                profileId: currentUser ? "main" : null,
-                                name: initialName || "",
-                                selectedAddons: (() => {
-                                  let auto = [];
-                                  // Use our new helper to check the "main" user's history
-                                  const history = getProfileHistory("main");
-
-                                  activeAddons.forEach((aid) => {
-                                    const def = evPricing?.specialEvents?.find(
-                                      (se) => se.id === aid,
-                                    );
-
-                                    // Check if THIS specific person needs this mandatory addon
-                                    const isAlreadyDone = history.includes(aid);
-
-                                    if (def?.isMandatory && !isAlreadyDone) {
-                                      if (def.timeSlots?.length > 0) {
-                                        auto.push({
-                                          id: aid,
-                                          time: `${def.timeSlots[0].startTime}-${def.timeSlots[0].endTime}`,
-                                        });
-                                      } else {
-                                        auto.push(aid);
-                                      }
-                                    }
-                                  });
-                                  return auto;
-                                })(),
-                              },
-                            ],
-                          },
-                        ];
-                      }
-                    });
-                  }}
+                        }}
+                        style={{
+                          ...S.dayStyle(
+                            !!event,
+                            !!isSelected,
+                            isMobile,
+                            isFull || isPast,
+                          ),
+                          backgroundColor:
+                            isFull || isPast
+                              ? "rgba(0,0,0,0.05)"
+                              : isSelected
+                                ? palette.base
+                                : event
+                                  ? palette.light
+                                  : "transparent",
+                          color:
+                            isFull || isPast
+                              ? "#ccc"
+                              : isSelected
+                                ? "#fffce3"
+                                : "#1c0700",
+                        }}
+                      >
+                        {activeAddons.length > 0 && (
+                          <div style={S.addonArcContainerStyle}>
+                            {activeAddons
+                              .filter(
+                                (id) =>
+                                  activeAddonFilters.length === 0 ||
+                                  activeAddonFilters.includes(id),
+                              )
+                              .map((id, idx, filteredArray) => (
+                                <div
+                                  key={idx}
+                                  style={S.addonDotStyle(
+                                    getAddonColor(id, event.link),
+                                    Math.pow(
+                                      Math.abs(
+                                        idx - (filteredArray.length - 1) / 2,
+                                      ),
+                                      2,
+                                    ) * 3,
+                                  )}
+                                />
+                              ))}
+                          </div>
+                        )}
+                        {i + 1}
+                        {event && !event.isVirtual && !isFull && (
+                          <div
+                            style={{
+                              ...S.dotStyle(
+                                !!isSelected,
+                                userBookedIds.includes(event.id),
+                                isMobile,
+                              ),
+                              backgroundColor: userBookedIds.includes(event.id)
+                                ? "#ccc"
+                                : isSelected
+                                  ? "#fffce3"
+                                  : palette.base,
+                            }}
+                          />
+                        )}
+                      </div>
+                    );
+                  },
+                )}
+              </div>
+              <div
+                style={{
+                  ...S.legendWrapperStyle(isMobile),
+                  alignItems: "flex-start",
+                  gap: "1.5rem",
+                }}
+              >
+                {/* NEW FILTER HEADER */}
+                <div
                   style={{
-                    ...S.dayStyle(
-                      !!event,
-                      !!isSelected,
-                      isMobile,
-                      isFull || isPast,
-                    ),
-                    backgroundColor:
-                      isFull || isPast
-                        ? "rgba(0,0,0,0.05)"
-                        : isSelected
-                          ? palette.base
-                          : event
-                            ? palette.light
-                            : "transparent",
-                    color:
-                      isFull || isPast
-                        ? "#ccc"
-                        : isSelected
-                          ? "#fffce3"
-                          : "#1c0700",
+                    fontSize: "0.7rem",
+                    fontWeight: "900",
+                    opacity: 0.4,
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                    marginBottom: "-0.5rem",
                   }}
                 >
-                  {activeAddons.length > 0 && (
-                    <div style={S.addonArcContainerStyle}>
-                      {activeAddons
-                        .filter(
-                          (id) =>
-                            activeAddonFilters.length === 0 ||
-                            activeAddonFilters.includes(id),
-                        )
-                        .map((id, idx, filteredArray) => (
-                          <div
-                            key={idx}
-                            style={S.addonDotStyle(
-                              getAddonColor(id, event.link),
-                              Math.pow(
-                                Math.abs(idx - (filteredArray.length - 1) / 2),
-                                2,
-                              ) * 3,
-                            )}
-                          />
-                        ))}
-                    </div>
-                  )}
-                  {i + 1}
-                  {event && !event.isVirtual && !isFull && (
-                    <div
-                      style={{
-                        ...S.dotStyle(
-                          !!isSelected,
-                          userBookedIds.includes(event.id),
-                          isMobile,
-                        ),
-                        backgroundColor: userBookedIds.includes(event.id)
-                          ? "#ccc"
-                          : isSelected
-                            ? "#fffce3"
-                            : palette.base,
-                      }}
-                    />
-                  )}
+                  {currentLang === "de"
+                    ? "Kalender filtern"
+                    : "Filter Calendar"}
                 </div>
-              );
-            })}
-          </div>
-          <div
-            style={{
-              ...S.legendWrapperStyle(isMobile),
-              alignItems: "flex-start",
-              gap: "1.5rem",
-            }}
-          >
-            {/* NEW FILTER HEADER */}
-            <div
-              style={{
-                fontSize: "0.7rem",
-                fontWeight: "900",
-                opacity: 0.4,
-                textTransform: "uppercase",
-                letterSpacing: "1px",
-                marginBottom: "-0.5rem",
-              }}
-            >
-              {currentLang === "de" ? "Kalender filtern" : "Filter Calendar"}
-            </div>
 
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "1.5rem",
-                width: "100%",
-              }}
-            >
-              {Object.keys(pricingMap)
-                .sort((a, b) =>
-                  a === coursePath
-                    ? -1
-                    : b === coursePath
-                      ? 1
-                      : a.localeCompare(b),
-                )
-                .map((link) => {
-                  const pData = pricingMap[link];
-                  const palette = getCoursePalette(link);
-                  const isVisible = activeFilters.includes(link);
-                  const validAddons = pData.specialEvents || [];
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "1.5rem",
+                    width: "100%",
+                  }}
+                >
+                  {Object.keys(pricingMap)
+                    .sort((a, b) =>
+                      a === coursePath
+                        ? -1
+                        : b === coursePath
+                          ? 1
+                          : a.localeCompare(b),
+                    )
+                    .map((link) => {
+                      const pData = pricingMap[link];
+                      const palette = getCoursePalette(link);
+                      const isVisible = activeFilters.includes(link);
+                      const validAddons = pData.specialEvents || [];
 
-                  const matchingEvent = availableDates.find(
-                    (e) => e.link === link,
-                  );
-                  const title =
-                    pData?.[`name${currentLang === "en" ? "En" : "De"}`] ||
-                    (matchingEvent?.title
-                      ? typeof matchingEvent.title === "object"
-                        ? matchingEvent.title[currentLang || "en"]
-                        : matchingEvent.title
-                      : pData.courseName || link.replace(/\//g, ""));
+                      const matchingEvent = availableDates.find(
+                        (e) => e.link === link,
+                      );
+                      const title =
+                        pData?.[`name${currentLang === "en" ? "En" : "De"}`] ||
+                        (matchingEvent?.title
+                          ? typeof matchingEvent.title === "object"
+                            ? matchingEvent.title[currentLang || "en"]
+                            : matchingEvent.title
+                          : pData.courseName || link.replace(/\//g, ""));
 
-                  return (
-                    <div
-                      key={link}
-                      onClick={() => toggleFilter(link)}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "8px",
-                        alignItems: "flex-start",
-                        cursor: "pointer",
-                        opacity: isVisible ? 1 : 0.3,
-                        transition: "all 0.2s ease",
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontSize: "0.75rem",
-                          fontWeight: "900",
-                          textTransform: "uppercase",
-                          color: palette.base,
-                          letterSpacing: "0.5px",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "8px",
-                        }}
-                      >
+                      return (
                         <div
+                          key={link}
+                          onClick={() => toggleFilter(link)}
                           style={{
-                            width: "12px",
-                            height: "12px",
-                            borderRadius: "3px",
-                            backgroundColor: isVisible
-                              ? palette.base
-                              : "transparent",
-                            border: `2px solid ${palette.base}`,
                             display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
+                            flexDirection: "column",
+                            gap: "8px",
+                            alignItems: "flex-start",
+                            cursor: "pointer",
+                            opacity: isVisible ? 1 : 0.3,
+                            transition: "all 0.2s ease",
                           }}
                         >
-                          {isVisible && (
-                            <Check size={10} color="#fff" strokeWidth={4} />
-                          )}
-                        </div>
-                        {title}
-                      </div>
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: "12px",
-                          rowGap: "8px",
-                        }}
-                      >
-                        <div style={S.legendItemStyle(isMobile)}>
                           <div
-                            style={S.legendIndicatorStyle(
-                              palette.light,
-                              isMobile,
-                            )}
-                          />
-                          {currentLang === "de" ? "Verfügbar" : "Available"}
-                        </div>
-                        {validAddons.map((se) => {
-                          // If no filters are selected, everything is "active" visually
-                          const isAddonActive =
-                            activeAddonFilters.length === 0 ||
-                            activeAddonFilters.includes(se.id);
-                          return (
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: "900",
+                              textTransform: "uppercase",
+                              color: palette.base,
+                              letterSpacing: "0.5px",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                            }}
+                          >
                             <div
-                              key={se.id}
-                              onClick={(e) => {
-                                e.stopPropagation(); // Prevents course toggle
-                                toggleAddonFilter(se.id);
-                              }}
                               style={{
-                                ...S.legendItemStyle(isMobile),
-                                opacity: isAddonActive ? 1 : 0.3,
-                                cursor: "pointer",
-                                transition: "opacity 0.2s ease",
+                                width: "12px",
+                                height: "12px",
+                                borderRadius: "3px",
+                                backgroundColor: isVisible
+                                  ? palette.base
+                                  : "transparent",
+                                border: `2px solid ${palette.base}`,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
                               }}
                             >
+                              {isVisible && (
+                                <Check size={10} color="#fff" strokeWidth={4} />
+                              )}
+                            </div>
+                            {title}
+                          </div>
+                          <div
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: "12px",
+                              rowGap: "8px",
+                            }}
+                          >
+                            <div style={S.legendItemStyle(isMobile)}>
                               <div
                                 style={S.legendIndicatorStyle(
-                                  getAddonColor(se.id, link),
+                                  palette.light,
                                   isMobile,
                                 )}
                               />
-                              {currentLang === "en" ? se.nameEn : se.nameDe}
+                              {currentLang === "de" ? "Verfügbar" : "Available"}
                             </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
+                            {validAddons.map((se) => {
+                              // If no filters are selected, everything is "active" visually
+                              const isAddonActive =
+                                activeAddonFilters.length === 0 ||
+                                activeAddonFilters.includes(se.id);
+                              return (
+                                <div
+                                  key={se.id}
+                                  onClick={(e) => {
+                                    e.stopPropagation(); // Prevents course toggle
+                                    toggleAddonFilter(se.id);
+                                  }}
+                                  style={{
+                                    ...S.legendItemStyle(isMobile),
+                                    opacity: isAddonActive ? 1 : 0.3,
+                                    cursor: "pointer",
+                                    transition: "opacity 0.2s ease",
+                                  }}
+                                >
+                                  <div
+                                    style={S.legendIndicatorStyle(
+                                      getAddonColor(se.id, link),
+                                      isMobile,
+                                    )}
+                                  />
+                                  {currentLang === "en" ? se.nameEn : se.nameDe}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </>
+          )}
         </div>
         <BookingSummary
           selectedDates={selectedDates}

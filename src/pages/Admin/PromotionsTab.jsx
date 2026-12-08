@@ -464,7 +464,7 @@ export default function PromotionsTab({
                               fontSize: "0.65rem",
                               fontWeight: "900",
                               textTransform: "uppercase",
-                              color: "#ff4d4d",
+                              color: "#c0392b",
                               padding: "8px 12px 4px 12px",
                               opacity: 0.8,
                             }}
@@ -890,7 +890,7 @@ export default function PromotionsTab({
                     style={{
                       background: "none",
                       border: "none",
-                      color: "#ff4d4d",
+                      color: "#c0392b",
                       cursor: "pointer",
                     }}
                   >
@@ -1149,7 +1149,7 @@ export default function PromotionsTab({
                           fontWeight: "900",
                           textTransform: "uppercase",
                           letterSpacing: "1px",
-                          color: "#ff4d4d",
+                          color: "#c0392b",
                         }}
                       >
                         {getCourseLabel(pathKey)} ({codes.length})

@@ -38,6 +38,7 @@ import {
   Check,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useDialog } from "../../contexts/DialogContext";
 import {
   sectionTitleStyle,
   cardStyle,
@@ -54,6 +55,7 @@ export default function ScheduleTab({
   currentLang,
 }) {
   const { currentUser } = useAuth();
+  const { showAlert, showConfirm } = useDialog();
   const [selectedCourse, setSelectedCourse] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const courseDropdownRef = useRef(null);
@@ -356,7 +358,7 @@ export default function ScheduleTab({
         createdAt: new Date().toISOString(),
       });
     } catch (err) {
-      alert(err.message);
+      await showAlert(err.message);
     }
     setIsProcessing(false);
   };
@@ -400,10 +402,10 @@ export default function ScheduleTab({
       }
 
       await batch.commit();
-      alert(labels.msgUpdated);
+      await showAlert(labels.msgUpdated);
     } catch (err) {
       console.error(err);
-      alert("Error updating config: " + err.message);
+      await showAlert("Error updating config: " + err.message);
     }
     setIsProcessing(false);
   };
@@ -421,15 +423,16 @@ export default function ScheduleTab({
         },
         { merge: true },
       );
-      alert(labels.msgDraft);
+      await showAlert(labels.msgDraft);
     } catch (err) {
-      alert(labels.msgErrDraft);
+      await showAlert(labels.msgErrDraft);
     }
     setIsProcessing(false);
   };
 
   const sendAvailabilityRequests = async () => {
-    if (selectedInstructors.length === 0) return alert(labels.errAvail);
+    if (selectedInstructors.length === 0)
+      return await showAlert(labels.errAvail);
     setIsProcessing(true);
     const sanitizedId = selectedCourse.replace(/\//g, "");
     try {
@@ -452,9 +455,9 @@ export default function ScheduleTab({
         baseUrl: window.location.origin, // NEW: Passes localhost or live URL automatically
       });
 
-      alert(labels.msgReq);
+      await showAlert(labels.msgReq);
     } catch (err) {
-      alert(labels.msgErrReq);
+      await showAlert(labels.msgErrReq);
     }
     setIsProcessing(false);
   };
@@ -615,13 +618,13 @@ export default function ScheduleTab({
           specialAssignments,
           baseUrl: window.location.origin,
         });
-        alert(labels.msgPub);
+        await showAlert(labels.msgPub);
       } else {
-        alert(labels.msgPubSilent);
+        await showAlert(labels.msgPubSilent);
       }
     } catch (err) {
       console.error(err);
-      alert(labels.msgErrPub + err.message);
+      await showAlert(labels.msgErrPub + err.message);
     }
     setIsProcessing(false);
   };
@@ -978,8 +981,8 @@ export default function ScheduleTab({
               </h4>
             </div>
             <button
-              onClick={() => {
-                if (window.confirm(labels.confirmReset))
+              onClick={async () => {
+                if (await showConfirm(labels.confirmReset, { isDanger: true }))
                   deleteDoc(
                     doc(db, "schedules", selectedCourse.replace(/\//g, "")),
                   );
@@ -987,7 +990,7 @@ export default function ScheduleTab({
               style={{
                 background: "none",
                 border: "none",
-                color: "#ff4d4d",
+                color: "#c0392b",
                 textDecoration: "underline",
                 cursor: "pointer",
                 fontSize: "0.8rem",
@@ -1422,10 +1425,11 @@ export default function ScheduleTab({
                     )}
                   </button>
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       if (
-                        window.confirm(
+                        await showConfirm(
                           "Overwrite all assignments and start from scratch?",
+                          { isDanger: true },
                         )
                       ) {
                         autoGenerateSchedule(false);
@@ -1437,8 +1441,8 @@ export default function ScheduleTab({
                       margin: 0,
                       padding: "12px",
                       fontSize: "0.9rem",
-                      borderColor: "#ff4d4d",
-                      color: "#ff4d4d",
+                      borderColor: "#c0392b",
+                      color: "#c0392b",
                       backgroundColor: "transparent",
                     }}
                     disabled={isProcessing || selectedInstructors.length === 0}
@@ -1882,12 +1886,8 @@ export default function ScheduleTab({
       )}
       <style>{`
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(28, 7, 0, 0.05); border-radius: 10px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #caaff3; border-radius: 10px; }
-        .spinner { animation: spin 1s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
+   `}</style>
     </section>
   );
 }

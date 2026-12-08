@@ -733,7 +733,7 @@ export default function ProfilesTab({
                                 textTransform: "uppercase",
                                 color: u.preferredLanguage
                                   ? "inherit"
-                                  : "#ff4d4d",
+                                  : "#c0392b",
                               }}
                             >
                               • {u.preferredLanguage || "TBD"}

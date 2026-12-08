@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
+import { Loader2 } from "lucide-react";
 
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { db } from "./firebase";
@@ -9,30 +10,36 @@ import { doc, updateDoc } from "firebase/firestore";
 import { syncPlanetCourseNames } from "./data/planets";
 
 import Landing from "./pages/Landing";
-import Pottery from "./pages/Pottery";
-import Singing from "./pages/Singing";
-import Team from "./pages/Team";
-import Location from "./pages/Location";
-import Contact from "./pages/Contact";
-import Rent from "./pages/Rent";
-import TermsOfService from "./pages/Legal/TermsOfService";
-import PrivacyPolicy from "./pages/Legal/PrivacyPolicy";
+import AtelierSelect from "./components/UI/AtelierSelect";
+import CoursePageTemplate from "./components/CoursePageTemplate";
+import { coursePages } from "./data/coursePages";
+
+const Pottery = lazy(() => import("./pages/Pottery"));
+const Singing = lazy(() => import("./pages/Singing"));
+const Team = lazy(() => import("./pages/Team"));
+const Location = lazy(() => import("./pages/Location"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Rent = lazy(() => import("./pages/Rent"));
+const TermsOfService = lazy(() => import("./pages/Legal/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("./pages/Legal/PrivacyPolicy"));
 const Gallery = lazy(() => import("./pages/Gallery"));
 
-import ArtisticVision from "./pages/ArtisticVision";
-import ExtendedVoiceLab from "./pages/ExtendedVoiceLab";
-import PerformingWords from "./pages/PerformingWords";
-import SingingBasics from "./pages/SingingBasicsWeekend";
-import GetInk from "./pages/GetInk";
-import Digitalkueche from "./pages/Digitalkueche";
-import Lederkueche from "./pages/Lederkueche";
+const ArtisticVision = lazy(() => import("./pages/ArtisticVision"));
+const ExtendedVoiceLab = lazy(() => import("./pages/ExtendedVoiceLab"));
+const PerformingWords = lazy(() => import("./pages/PerformingWords"));
+const SingingBasics = lazy(() => import("./pages/SingingBasicsWeekend"));
+const GetInk = lazy(() => import("./pages/GetInk"));
+const Digitalkueche = lazy(() => import("./pages/Digitalkueche"));
+const Lederkueche = lazy(() => import("./pages/Lederkueche"));
 
-// New Auth & Profile imports
-import Profile from "./pages/Profile";
-import Success from "./components/Confirm/Success";
-import RegisterGuest from "./components/Profile/RegisterGuest";
-import StudentFiringForm from "./pages/StudentFiringForm";
-import InstructorAvailability from "./pages/InstructorAvailability";
+// Lazy Auth & Profile imports
+const Profile = lazy(() => import("./pages/Profile"));
+const Success = lazy(() => import("./components/Confirm/Success"));
+const RegisterGuest = lazy(() => import("./components/Profile/RegisterGuest"));
+const StudentFiringForm = lazy(() => import("./pages/StudentFiringForm"));
+const InstructorAvailability = lazy(
+  () => import("./pages/InstructorAvailability"),
+);
 
 import PageTransition from "./components/PageTransition";
 import Footer from "./components/Footer/Footer";
@@ -121,300 +128,317 @@ export default function App() {
   }, [location.pathname, currentLang]);
 
   if (loading) {
-    return <div style={loadingContainerStyle} />;
+    return <PageLoader />;
   }
 
   return (
     <div style={layoutStyle}>
       <div style={contentWrapperStyle}>
         <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
-            <Route
-              path="/"
-              element={
-                <PageTransition>
-                  <Landing
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/profile"
-              element={
-                <PageTransition>
-                  <Profile
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/pottery"
-              element={
-                <PageTransition>
-                  <Pottery
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/singing"
-              element={
-                <PageTransition>
-                  <Singing
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/artistic-vision"
-              element={
-                <PageTransition>
-                  <ArtisticVision
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/extended-voice-lab"
-              element={
-                <PageTransition>
-                  <ExtendedVoiceLab
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/performing-words"
-              element={
-                <PageTransition>
-                  <PerformingWords
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/singing-basics"
-              element={
-                <PageTransition>
-                  <SingingBasics
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/get-ink"
-              element={
-                <PageTransition>
-                  <GetInk
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/digitalkueche"
-              element={
-                <PageTransition>
-                  <Digitalkueche
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/lederkueche"
-              element={
-                <PageTransition>
-                  <Lederkueche
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/team"
-              element={
-                <PageTransition>
-                  <Team
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/location"
-              element={
-                <PageTransition>
-                  <Location
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/contact"
-              element={
-                <PageTransition>
-                  <Contact
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/rent"
-              element={
-                <PageTransition>
-                  <Rent
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/success"
-              element={
-                <PageTransition>
-                  <Success
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/gallery"
-              element={
-                <Suspense fallback={<div style={loadingContainerStyle} />}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes location={location} key={location.pathname}>
+              {coursePages.map((cfg) => (
+                <Route
+                  key={cfg.path}
+                  path={cfg.path}
+                  element={
+                    <PageTransition>
+                      <CoursePageTemplate
+                        config={cfg}
+                        currentLang={currentLang}
+                        setCurrentLang={setCurrentLang}
+                      />
+                    </PageTransition>
+                  }
+                />
+              ))}
+              <Route
+                path="/"
+                element={
                   <PageTransition>
-                    <Gallery
+                    <Landing
                       currentLang={currentLang}
                       setCurrentLang={setCurrentLang}
                     />
                   </PageTransition>
-                </Suspense>
-              }
-            />
+                }
+              />
 
-            <Route
-              path="/privacy"
-              element={
-                <PageTransition>
-                  <PrivacyPolicy
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/terms"
-              element={
-                <PageTransition>
-                  <TermsOfService
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-            <Route
-              path="/terms/:courseId"
-              element={
-                <PageTransition>
-                  <TermsOfService
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/register-guest"
-              element={
-                <PageTransition>
-                  <RegisterGuest
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/firing-registration"
-              element={
-                <PageTransition>
-                  <StudentFiringForm />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/availability"
-              element={
-                <PageTransition>
-                  <InstructorAvailability
-                    currentLang={currentLang}
-                    setCurrentLang={setCurrentLang}
-                  />
-                </PageTransition>
-              }
-            />
-
-            <Route
-              path="/admin-sinneskueche"
-              element={
-                <Suspense fallback={<div style={loadingContainerStyle} />}>
+              <Route
+                path="/profile"
+                element={
                   <PageTransition>
-                    <Admin
+                    <Profile
                       currentLang={currentLang}
                       setCurrentLang={setCurrentLang}
                     />
                   </PageTransition>
-                </Suspense>
-              }
-            />
-          </Routes>
+                }
+              />
+
+              <Route
+                path="/pottery"
+                element={
+                  <PageTransition>
+                    <Pottery
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/singing"
+                element={
+                  <PageTransition>
+                    <Singing
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/artistic-vision"
+                element={
+                  <PageTransition>
+                    <ArtisticVision
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/extended-voice-lab"
+                element={
+                  <PageTransition>
+                    <ExtendedVoiceLab
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/performing-words"
+                element={
+                  <PageTransition>
+                    <PerformingWords
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/singing-basics"
+                element={
+                  <PageTransition>
+                    <SingingBasics
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/get-ink"
+                element={
+                  <PageTransition>
+                    <GetInk
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/digitalkueche"
+                element={
+                  <PageTransition>
+                    <Digitalkueche
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/lederkueche"
+                element={
+                  <PageTransition>
+                    <Lederkueche
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/team"
+                element={
+                  <PageTransition>
+                    <Team
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/location"
+                element={
+                  <PageTransition>
+                    <Location
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/contact"
+                element={
+                  <PageTransition>
+                    <Contact
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/rent"
+                element={
+                  <PageTransition>
+                    <Rent
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/success"
+                element={
+                  <PageTransition>
+                    <Success
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/gallery"
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <PageTransition>
+                      <Gallery
+                        currentLang={currentLang}
+                        setCurrentLang={setCurrentLang}
+                      />
+                    </PageTransition>
+                  </Suspense>
+                }
+              />
+
+              <Route
+                path="/privacy"
+                element={
+                  <PageTransition>
+                    <PrivacyPolicy
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/terms"
+                element={
+                  <PageTransition>
+                    <TermsOfService
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+              <Route
+                path="/terms/:courseId"
+                element={
+                  <PageTransition>
+                    <TermsOfService
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/register-guest"
+                element={
+                  <PageTransition>
+                    <RegisterGuest
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/firing-registration"
+                element={
+                  <PageTransition>
+                    <StudentFiringForm />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/availability"
+                element={
+                  <PageTransition>
+                    <InstructorAvailability
+                      currentLang={currentLang}
+                      setCurrentLang={setCurrentLang}
+                    />
+                  </PageTransition>
+                }
+              />
+
+              <Route
+                path="/admin-sinneskueche"
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <PageTransition>
+                      <Admin
+                        currentLang={currentLang}
+                        setCurrentLang={setCurrentLang}
+                      />
+                    </PageTransition>
+                  </Suspense>
+                }
+              />
+            </Routes>
+          </Suspense>
         </AnimatePresence>
       </div>
       <Footer currentLang={currentLang} key={location.pathname} />
@@ -462,23 +486,14 @@ export default function App() {
                 ? "Bitte wähle deine bevorzugte Sprache für E-Mails und dein Profil aus."
                 : "Please select your preferred language for emails and your profile."}
             </p>
-            <select
+            <AtelierSelect
               value={forcedLang}
-              onChange={(e) => setForcedLang(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "14px",
-                borderRadius: "12px",
-                border: "1px solid rgba(28, 7, 0, 0.1)",
-                backgroundColor: "rgba(255, 252, 227, 0.5)",
-                fontSize: "1rem",
-                color: "#1c0700",
-                fontFamily: "Satoshi",
-              }}
-            >
-              <option value="en">English</option>
-              <option value="de">Deutsch</option>
-            </select>
+              onChange={(val) => setForcedLang(val)}
+              options={[
+                { value: "en", label: "English" },
+                { value: "de", label: "Deutsch" },
+              ]}
+            />
             <button
               onClick={handleSaveForcedLang}
               style={{
@@ -517,4 +532,15 @@ const loadingContainerStyle = {
   width: "100vw",
   height: "100vh",
   backgroundColor: "#fffce3",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
 };
+
+function PageLoader() {
+  return (
+    <div style={loadingContainerStyle}>
+      <Loader2 className="spinner" size={38} color="#caaff3" />
+    </div>
+  );
+}

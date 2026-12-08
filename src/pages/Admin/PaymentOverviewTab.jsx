@@ -29,8 +29,11 @@ import {
   labelStyle,
 } from "./AdminStyles";
 import { planets } from "../../data/planets";
+import { useDialog } from "../../contexts/DialogContext";
+import AtelierSelect from "../../components/UI/AtelierSelect";
 
 export default function PaymentOverviewTab({ currentLang }) {
+  const { showAlert, showConfirm } = useDialog();
   const [paymentHistory, setPaymentHistory] = useState([]);
   const [savedLinks, setSavedLinks] = useState([]);
   const [parentMap, setParentMap] = useState({});
@@ -218,20 +221,24 @@ export default function PaymentOverviewTab({ currentLang }) {
       setLinkTitle("");
       setLinkDescription("");
     } catch (error) {
-      alert("Error generating link: " + error.message);
+      await showAlert("Error generating link: " + error.message, {
+        isDanger: true,
+      });
     } finally {
       setGenerating(false);
     }
   };
 
   const handleDeleteLink = async (id) => {
-    if (!window.confirm(t.deleteConfirm)) return;
+    if (!(await showConfirm(t.deleteConfirm, { isDanger: true }))) return;
     setDeletingId(id);
     try {
       await deleteDoc(doc(db, "payment_links", id));
       setSavedLinks(savedLinks.filter((link) => link.id !== id));
     } catch (error) {
-      alert("Error deleting link: " + error.message);
+      await showAlert("Error deleting link: " + error.message, {
+        isDanger: true,
+      });
     } finally {
       setDeletingId(null);
     }
@@ -382,32 +389,30 @@ export default function PaymentOverviewTab({ currentLang }) {
                   onChange={(e) => setLinkAmount(e.target.value)}
                   style={{
                     ...inputStyle,
-                    backgroundColor: "rgba(255, 252, 227, 0.6)",
+                    backgroundColor: "#fdf8e1",
                   }}
                   placeholder={t.placeholderAmount}
                 />
               </div>
               <div>
                 <label style={labelStyle}>{t.category}</label>
-                <select
+                <AtelierSelect
                   value={linkCategory}
-                  onChange={(e) => setLinkCategory(e.target.value)}
-                  style={{
-                    ...inputStyle,
-                    backgroundColor: "rgba(255, 252, 227, 0.6)",
-                  }}
-                >
-                  <optgroup label={t.customGroup}>
-                    <option value="admin">{t.adminMisc}</option>
-                  </optgroup>
-                  <optgroup label={t.coursesGroup}>
-                    {courseList.map((c) => (
-                      <option key={c.link} value={c.link}>
-                        {c.text[currentLang || "en"]}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
+                  onChange={(val) => setLinkCategory(val)}
+                  groups={[
+                    {
+                      label: t.customGroup,
+                      options: [{ value: "admin", label: t.adminMisc }],
+                    },
+                    {
+                      label: t.coursesGroup,
+                      options: courseList.map((c) => ({
+                        value: c.link,
+                        label: c.text[currentLang || "en"],
+                      })),
+                    },
+                  ]}
+                />
               </div>
             </div>
 
@@ -419,7 +424,7 @@ export default function PaymentOverviewTab({ currentLang }) {
                 onChange={(e) => setLinkTitle(e.target.value)}
                 style={{
                   ...inputStyle,
-                  backgroundColor: "rgba(255, 252, 227, 0.6)",
+                  backgroundColor: "#fdf8e1",
                 }}
                 placeholder={t.placeholderTitle}
               />
@@ -432,7 +437,7 @@ export default function PaymentOverviewTab({ currentLang }) {
                 onChange={(e) => setLinkDescription(e.target.value)}
                 style={{
                   ...inputStyle,
-                  backgroundColor: "rgba(255, 252, 227, 0.6)",
+                  backgroundColor: "#fdf8e1",
                 }}
                 placeholder={t.placeholderDesc}
               />
@@ -580,7 +585,7 @@ export default function PaymentOverviewTab({ currentLang }) {
                           style={{
                             background: "none",
                             border: "none",
-                            color: "#ff4d4d",
+                            color: "#c0392b",
                             cursor: "pointer",
                             padding: "4px",
                           }}
@@ -598,7 +603,7 @@ export default function PaymentOverviewTab({ currentLang }) {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        backgroundColor: "rgba(255, 252, 227, 0.6)",
+                        backgroundColor: "#fdf8e1",
                         padding: "8px 12px",
                         borderRadius: "8px",
                         marginTop: "4px",
@@ -677,45 +682,30 @@ export default function PaymentOverviewTab({ currentLang }) {
             </h4>
 
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <select
+              <AtelierSelect
                 value={viewDate.getMonth()}
-                onChange={handleMonthChange}
-                style={{
-                  ...inputStyle,
-                  width: "auto",
-                  marginBottom: 0,
-                  padding: "8px 12px",
-                  backgroundColor: "rgba(255, 252, 227, 0.6)",
-                  color: "#9960a8",
-                  fontWeight: "bold",
-                }}
-              >
-                {monthOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) =>
+                  setViewDate(
+                    new Date(viewDate.getFullYear(), parseInt(val, 10), 1),
+                  )
+                }
+                options={monthOptions}
+                style={{ width: "155px" }}
+              />
 
-              <select
+              <AtelierSelect
                 value={viewDate.getFullYear()}
-                onChange={handleYearChange}
-                style={{
-                  ...inputStyle,
-                  width: "auto",
-                  marginBottom: 0,
-                  padding: "8px 12px",
-                  backgroundColor: "rgba(255, 252, 227, 0.6)",
-                  color: "#9960a8",
-                  fontWeight: "bold",
-                }}
-              >
-                {yearOptions.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) =>
+                  setViewDate(
+                    new Date(parseInt(val, 10), viewDate.getMonth(), 1),
+                  )
+                }
+                options={yearOptions.map((y) => ({
+                  value: y,
+                  label: String(y),
+                }))}
+                style={{ width: "105px" }}
+              />
             </div>
           </div>
 

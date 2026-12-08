@@ -1132,7 +1132,7 @@ export default function EventsTab({
                                 t.preferredLanguage &&
                                 t.preferredLanguage !== "TBD"
                                   ? "#9960a8"
-                                  : "#ff4d4d",
+                                  : "#c0392b",
                               padding: "2px 8px",
                               borderRadius: "100px",
                               fontSize: "0.65rem",
@@ -1575,7 +1575,7 @@ export default function EventsTab({
                                   fontSize: "0.65rem",
                                   fontWeight: "900",
                                   textTransform: "uppercase",
-                                  color: "#ff4d4d",
+                                  color: "#c0392b",
                                   padding: "8px 12px 4px 12px",
                                   opacity: 0.8,
                                 }}
@@ -2105,7 +2105,7 @@ const styles = {
   cancelBtn: {
     background: "rgba(255, 77, 77, 0.1)",
     border: "none",
-    color: "#ff4d4d",
+    color: "#c0392b",
     padding: "8px 16px",
     borderRadius: "100px",
     fontSize: "0.65rem",

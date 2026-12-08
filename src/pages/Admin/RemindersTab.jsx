@@ -21,6 +21,8 @@ import {
   inputStyle,
   btnStyle,
 } from "./AdminStyles";
+import { useDialog } from "../../contexts/DialogContext";
+import AtelierSelect from "../../components/UI/AtelierSelect";
 
 export default function RemindersTab({
   isMobile,
@@ -28,6 +30,7 @@ export default function RemindersTab({
   allowedCourses = [],
   currentLang,
 }) {
+  const { showAlert, showConfirm } = useDialog();
   const [selectedCourse, setSelectedCourse] = useState("");
   const [courseAddons, setCourseAddons] = useState([]);
   const [reminderData, setReminderData] = useState({
@@ -180,8 +183,8 @@ export default function RemindersTab({
     fetchData();
   }, [selectedCourse]);
 
-  const handleResetToDefault = () => {
-    if (window.confirm(labels.resetConfirm)) {
+  const handleResetToDefault = async () => {
+    if (await showConfirm(labels.resetConfirm, { isDanger: true })) {
       setReminderData((prev) => ({
         ...prev,
         en: { ...templates.en },
@@ -205,7 +208,7 @@ export default function RemindersTab({
       setSaveMessage(labels.success);
       setTimeout(() => setSaveMessage(""), 3000);
     } catch (error) {
-      alert("Error saving: " + error.message);
+      await showAlert("Error saving: " + error.message, { isDanger: true });
     } finally {
       setIsSaving(false);
     }
@@ -318,17 +321,14 @@ export default function RemindersTab({
             <label style={{ ...labelStyle, opacity: 0.6 }}>
               {labels.select}
             </label>
-            <select
+            <AtelierSelect
               value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
-              style={wideInputStyle}
-            >
-              {availableCourses.map((c) => (
-                <option key={c.link} value={c.link.replace(/\//g, "")}>
-                  {c.text[currentLang || "en"]}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedCourse(val)}
+              options={availableCourses.map((c) => ({
+                value: c.link.replace(/\//g, ""),
+                label: c.text[currentLang || "en"],
+              }))}
+            />
           </div>
 
           <div>

@@ -35,19 +35,8 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../../firebase";
 import * as S from "./PriceDisplayStyles";
-
-const getCreditKey = (path) => {
-  const mapping = {
-    "/pottery": "pottery tuesdays",
-    "/artistic-vision": "artistic vision",
-    "/get-ink": "get ink!",
-    "/singing": "vocal coaching",
-    "/extended-voice-lab": "extended voice lab",
-    "/performing-words": "performing words",
-    "/singing-basics": "singing basics weekend",
-  };
-  return mapping[path] || (path ? path.replace(/\//g, "") : "workshop");
-};
+import AtelierSelect from "../UI/AtelierSelect";
+import { getCreditKey, formatDate } from "../../utils/courseUtils";
 
 const parseTime = (timeStr) => {
   if (!timeStr) return null;
@@ -1103,7 +1092,7 @@ export default function BookingSummary({
             ? "rgba(255, 77, 77, 0.1)"
             : "rgba(153, 96, 168, 0.05)",
           borderRadius: "12px",
-          border: shakeTerms ? "2px solid #ff4d4d" : "1px solid transparent",
+          border: shakeTerms ? "2px solid #c0392b" : "1px solid transparent",
           transition: "all 0.3s ease",
         }}
       >
@@ -1121,7 +1110,7 @@ export default function BookingSummary({
               width: "20px",
               height: "20px",
               borderRadius: "6px",
-              border: `2px solid ${agreedToTerms ? "#9960a8" : shakeTerms ? "#ff4d4d" : "#caaff3"}`,
+              border: `2px solid ${agreedToTerms ? "#9960a8" : shakeTerms ? "#c0392b" : "#caaff3"}`,
               backgroundColor: agreedToTerms
                 ? "#9960a8"
                 : "rgba(255, 252, 227, 0.8)",
@@ -1167,7 +1156,7 @@ export default function BookingSummary({
             style={{
               margin: "8px 0 0 32px",
               fontSize: "0.7rem",
-              color: "#ff4d4d",
+              color: "#c0392b",
               fontWeight: "bold",
               display: "flex",
               alignItems: "center",
@@ -1497,7 +1486,7 @@ export default function BookingSummary({
                       <span
                         style={{
                           fontSize: "0.65rem",
-                          color: "#e74c3c",
+                          color: "#c0392b",
                           fontWeight: "800",
                           marginTop: "4px",
                           display: "flex",
@@ -1781,10 +1770,28 @@ export default function BookingSummary({
 
                         {currentUser &&
                           userData?.linkedProfiles?.length > 0 && (
-                            <select
+                            <AtelierSelect
                               value={att.profileId || "guest"}
-                              onChange={(e) => {
-                                const val = e.target.value;
+                              options={[
+                                {
+                                  value: "main",
+                                  label:
+                                    userData.firstName ||
+                                    (currentLang === "en" ? "Me" : "Ich"),
+                                },
+                                ...userData.linkedProfiles.map((p) => ({
+                                  value: p.id,
+                                  label: `${p.firstName} ${p.lastName}`,
+                                })),
+                                {
+                                  value: "guest",
+                                  label:
+                                    currentLang === "en"
+                                      ? "Guest (Other)"
+                                      : "Gast (Andere)",
+                                },
+                              ]}
+                              onChange={(val) => {
                                 const updatedAttendees = [...d.attendees];
                                 let targetName = "";
                                 let targetProfileId = val;
@@ -1886,28 +1893,7 @@ export default function BookingSummary({
                                   ),
                                 );
                               }}
-                              style={{
-                                ...S.guestInputStyle,
-                                padding: "8px 12px",
-                                fontSize: "0.85rem",
-                                backgroundColor: "rgba(255, 252, 227, 0.6)",
-                              }}
-                            >
-                              <option value="main">
-                                {userData.firstName ||
-                                  (currentLang === "en" ? "Me" : "Ich")}
-                              </option>
-                              {userData.linkedProfiles.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.firstName} {p.lastName}
-                                </option>
-                              ))}
-                              <option value="guest">
-                                {currentLang === "en"
-                                  ? "Guest (Other)"
-                                  : "Gast (Andere)"}
-                              </option>
-                            </select>
+                            />
                           )}
 
                         {(!att.profileId || att.profileId === "guest") && (
@@ -2235,7 +2221,7 @@ export default function BookingSummary({
                                                       <span
                                                         style={{
                                                           fontSize: "0.6rem",
-                                                          color: "#ff4d4d",
+                                                          color: "#c0392b",
                                                           fontWeight: "800",
                                                         }}
                                                       >
@@ -2397,7 +2383,7 @@ export default function BookingSummary({
                                             <span
                                               style={{
                                                 fontSize: "0.6rem",
-                                                color: "#ff4d4d",
+                                                color: "#c0392b",
                                                 fontWeight: "800",
                                               }}
                                             >
@@ -3504,6 +3490,18 @@ export default function BookingSummary({
                 placeholder="e.g. SUMMER24 or X7B9K2"
                 value={codeInput}
                 onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !activePromo &&
+                    !activePackCode &&
+                    !codeStatus.loading &&
+                    codeInput.trim()
+                  ) {
+                    e.preventDefault();
+                    handleApplyCode();
+                  }
+                }}
                 disabled={activePromo || activePackCode}
                 style={{
                   ...S.guestInputStyle,
@@ -4223,19 +4221,19 @@ export default function BookingSummary({
                         setGuestInfo({ ...guestInfo, email: e.target.value })
                       }
                     />
-                    <select
+                    <AtelierSelect
                       value={guestInfo.preferredLanguage || currentLang}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setGuestInfo({
                           ...guestInfo,
-                          preferredLanguage: e.target.value,
+                          preferredLanguage: val,
                         })
                       }
-                      style={S.guestInputStyle}
-                    >
-                      <option value="en">English</option>
-                      <option value="de">Deutsch</option>
-                    </select>
+                      options={[
+                        { value: "en", label: "English" },
+                        { value: "de", label: "Deutsch" },
+                      ]}
+                    />
                   </div>
                 )}
               </div>
@@ -4276,7 +4274,7 @@ export default function BookingSummary({
                       style={{
                         margin: "4px 0 0 0",
                         fontSize: "0.75rem",
-                        color: "#e74c3c",
+                        color: "#c0392b",
                         fontWeight: "700",
                         display: "flex",
                         alignItems: "center",
