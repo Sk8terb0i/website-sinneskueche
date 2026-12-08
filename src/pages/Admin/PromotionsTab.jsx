@@ -712,172 +712,466 @@ export default function PromotionsTab({
       </section>
 
       <section style={{ flex: 1 }}>
-        <h3 style={{ ...sectionTitleStyle, marginBottom: "1rem" }}>
+        <h3 style={{ ...sectionTitleStyle, marginBottom: "1.2rem" }}>
           <Star size={18} /> {labels.active} {!isFullAdmin && labels.myCourses}
         </h3>
-        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-          {promoCodes.map((pc) => (
-            <div
-              key={pc.id}
-              onClick={() => handleEditClick(pc)}
-              style={{
-                ...cardStyle,
-                backgroundColor: "#fdf8e1",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                cursor: "pointer",
-                border:
-                  editingId === pc.id ? "2px solid #9960a8" : cardStyle.border,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontWeight: "800",
-                    fontSize: "1.1rem",
-                    color: "#9960a8",
-                  }}
-                >
-                  {pc.code}
-                </div>
-                {pc.description && (
-                  <div
-                    style={{
-                      fontSize: "0.75rem",
-                      color: "#e74c3c",
-                      fontWeight: "bold",
-                      marginTop: "4px",
-                    }}
-                  >
-                    {pc.description} ({pc.buyerEmail})
-                  </div>
-                )}
 
+        {promoCodes.length === 0 ? (
+          <p style={{ opacity: 0.5 }}>{labels.noCodes}</p>
+        ) : (
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+          >
+            {(() => {
+              const lang = currentLang || "en";
+
+              const getCourseLabel = (link) => {
+                if (!link || link === "all") {
+                  return lang === "en" ? "All Courses" : "Alle Kurse";
+                }
+                return (
+                  availableCourses.find((c) => c.link === link)?.text?.[lang] ||
+                  link
+                );
+              };
+
+              const renderPromoCard = (pc) => (
                 <div
+                  key={pc.id}
+                  onClick={() => handleEditClick(pc)}
                   style={{
-                    fontSize: "0.8rem",
-                    opacity: 0.6,
+                    ...cardStyle,
+                    backgroundColor: "#fdf8e1",
                     display: "flex",
+                    justifyContent: "space-between",
                     alignItems: "center",
-                    gap: "8px",
-                    marginTop: "2px",
+                    cursor: "pointer",
+                    border:
+                      editingId === pc.id
+                        ? "2px solid #9960a8"
+                        : cardStyle.border,
                   }}
                 >
-                  <span>{pc.coursePath}</span>
-                  <span
-                    style={{
-                      backgroundColor: "rgba(28,7,0,0.05)",
-                      padding: "2px 6px",
-                      borderRadius: "4px",
-                      fontSize: "0.7rem",
-                      textTransform: "uppercase",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {labels[pc.applyTo] || pc.applyTo}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "15px",
-                    marginTop: "8px",
-                    fontSize: "0.85rem",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {pc.discountType === "percent" ? (
-                      <>
-                        <Percent size={14} /> {pc.discountValue}% {labels.off}
-                      </>
-                    ) : pc.discountType === "amount" ? (
-                      <>
-                        <Ticket size={14} /> -{pc.discountValue} CHF
-                        <span
-                          style={{
-                            fontSize: "0.7rem",
-                            opacity: 0.6,
-                            marginLeft: "4px",
-                          }}
-                        >
-                          {pc.maxUses === 1
-                            ? currentLang === "en"
-                              ? "(Remaining)"
-                              : "(Restbetrag)"
-                            : ""}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Star size={14} />{" "}
-                        {currentLang === "en" ? "FREE" : "GRATIS"}
-                      </>
-                    )}
-                  </span>
-                  {pc.limitType === "uses" ? (
-                    <span
+                  <div>
+                    <div
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "4px",
+                        fontWeight: "800",
+                        fontSize: "1.1rem",
+                        color: "#9960a8",
                       }}
                     >
-                      <Hash size={14} /> {pc.timesUsed} / {pc.maxUses}{" "}
-                      {labels.used}
-                    </span>
-                  ) : (
-                    <>
+                      {pc.code}
+                    </div>
+                    {pc.description && (
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "#e74c3c",
+                          fontWeight: "bold",
+                          marginTop: "4px",
+                        }}
+                      >
+                        {pc.description} ({pc.buyerEmail})
+                      </div>
+                    )}
+
+                    <div
+                      style={{
+                        fontSize: "0.8rem",
+                        opacity: 0.6,
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginTop: "2px",
+                      }}
+                    >
+                      <span style={{ fontFamily: "monospace" }}>
+                        {pc.coursePath}
+                      </span>
+                      <span
+                        style={{
+                          backgroundColor: "rgba(28,7,0,0.05)",
+                          padding: "2px 6px",
+                          borderRadius: "4px",
+                          fontSize: "0.7rem",
+                          textTransform: "uppercase",
+                          fontWeight: "bold",
+                        }}
+                      >
+                        {labels[pc.applyTo] || pc.applyTo}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "15px",
+                        marginTop: "8px",
+                        fontSize: "0.85rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
                       <span
                         style={{
                           display: "flex",
                           alignItems: "center",
                           gap: "4px",
+                          fontWeight: "bold",
                         }}
                       >
-                        <Clock size={14} /> {labels.expires} {pc.expiryDate}
+                        {pc.discountType === "percent" ? (
+                          <>
+                            <Percent size={14} /> {pc.discountValue}%{" "}
+                            {labels.off}
+                          </>
+                        ) : pc.discountType === "amount" ? (
+                          <>
+                            <Ticket size={14} /> -{pc.discountValue} CHF
+                            <span
+                              style={{
+                                fontSize: "0.7rem",
+                                opacity: 0.6,
+                                marginLeft: "4px",
+                              }}
+                            >
+                              {pc.maxUses === 1
+                                ? lang === "en"
+                                  ? "(Remaining)"
+                                  : "(Restbetrag)"
+                                : ""}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Star size={14} />{" "}
+                            {lang === "en" ? "FREE" : "GRATIS"}
+                          </>
+                        )}
                       </span>
-                      <span
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "4px",
-                        }}
-                      >
-                        <Hash size={14} /> {pc.timesUsed} {labels.used}
-                      </span>
-                    </>
-                  )}
+                      {pc.limitType === "uses" ? (
+                        <span
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          <Hash size={14} /> {pc.timesUsed} / {pc.maxUses}{" "}
+                          {labels.used}
+                        </span>
+                      ) : (
+                        <>
+                          <span
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Clock size={14} /> {labels.expires} {pc.expiryDate}
+                          </span>
+                          <span
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "4px",
+                            }}
+                          >
+                            <Hash size={14} /> {pc.timesUsed} {labels.used}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteCode(pc.id);
+                    }}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#ff4d4d",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Trash2 size={20} />
+                  </button>
                 </div>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation(); // Stop edit trigger from fire events during deletion
-                  deleteCode(pc.id);
-                }}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#ff4d4d",
-                  cursor: "pointer",
-                }}
-              >
-                <Trash2 size={20} />
-              </button>
-            </div>
-          ))}
-          {promoCodes.length === 0 && (
-            <p style={{ opacity: 0.5 }}>{labels.noCodes}</p>
-          )}
-        </div>
+              );
+
+              const renderedCodeIds = new Set();
+              const sections = [];
+
+              // 1. Global ("all") Promo Codes
+              const allCourseCodes = promoCodes.filter(
+                (pc) => !pc.coursePath || pc.coursePath === "all",
+              );
+              if (allCourseCodes.length > 0) {
+                allCourseCodes.forEach((pc) => renderedCodeIds.add(pc.id));
+                sections.push(
+                  <div
+                    key="group-all"
+                    style={{
+                      padding: "1.2rem",
+                      borderRadius: "20px",
+                      backgroundColor: "rgba(202, 175, 243, 0.08)",
+                      border: "1px solid rgba(153, 96, 168, 0.2)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.8rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: "0.75rem",
+                        fontWeight: "900",
+                        textTransform: "uppercase",
+                        letterSpacing: "1px",
+                        color: "#9960a8",
+                      }}
+                    >
+                      {lang === "en" ? "All Courses" : "Alle Kurse"} (
+                      {allCourseCodes.length})
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.8rem",
+                      }}
+                    >
+                      {allCourseCodes.map(renderPromoCard)}
+                    </div>
+                  </div>,
+                );
+              }
+
+              // 2. Parent Courses & Nested Sub-Courses
+              const baseCourses = Array.from(
+                new Map(
+                  planets
+                    .filter((p) => p.type === "courses")
+                    .flatMap((p) => p.courses || [])
+                    .filter((c) => c.link)
+                    .map((c) => [c.link, c]),
+                ).values(),
+              );
+
+              baseCourses.forEach((base) => {
+                const baseId = base.link.replace(/\//g, "");
+                const includedLinks = calendarGroups[baseId] || [base.link];
+                const subLinks = includedLinks.filter((l) => l !== base.link);
+
+                const parentCodes = promoCodes.filter(
+                  (pc) =>
+                    pc.coursePath === base.link && !renderedCodeIds.has(pc.id),
+                );
+
+                const subGroupsWithCodes = subLinks
+                  .map((subLink) => ({
+                    link: subLink,
+                    name: getCourseLabel(subLink),
+                    codes: promoCodes.filter(
+                      (pc) =>
+                        pc.coursePath === subLink &&
+                        !renderedCodeIds.has(pc.id),
+                    ),
+                  }))
+                  .filter((sg) => sg.codes.length > 0);
+
+                if (parentCodes.length === 0 && subGroupsWithCodes.length === 0)
+                  return;
+
+                parentCodes.forEach((pc) => renderedCodeIds.add(pc.id));
+                subGroupsWithCodes.forEach((sg) =>
+                  sg.codes.forEach((pc) => renderedCodeIds.add(pc.id)),
+                );
+
+                const totalInGroup =
+                  parentCodes.length +
+                  subGroupsWithCodes.reduce(
+                    (sum, sg) => sum + sg.codes.length,
+                    0,
+                  );
+
+                sections.push(
+                  <div
+                    key={`group-${baseId}`}
+                    style={{
+                      padding: "1.2rem",
+                      borderRadius: "20px",
+                      backgroundColor: "rgba(255, 252, 227, 0.6)",
+                      border: "1px solid rgba(28, 7, 0, 0.08)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "1rem",
+                    }}
+                  >
+                    {/* Parent Course Header */}
+                    <div
+                      style={{
+                        fontSize: "0.78rem",
+                        fontWeight: "900",
+                        textTransform: "uppercase",
+                        letterSpacing: "1px",
+                        color: "#4e5f28",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span>{base.text[lang]}</span>
+                      <span style={{ opacity: 0.5, fontSize: "0.7rem" }}>
+                        {totalInGroup}
+                      </span>
+                    </div>
+
+                    {/* Direct Parent Course Codes */}
+                    {parentCodes.length > 0 && (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.8rem",
+                        }}
+                      >
+                        {parentCodes.map(renderPromoCard)}
+                      </div>
+                    )}
+
+                    {/* Nested Sub-Course Sub-Groups */}
+                    {subGroupsWithCodes.map((sg) => (
+                      <div
+                        key={sg.link}
+                        style={{
+                          marginLeft: isMobile ? "8px" : "16px",
+                          padding: "1rem",
+                          borderRadius: "14px",
+                          backgroundColor: "rgba(153, 96, 168, 0.05)",
+                          border: "1.5px dashed rgba(153, 96, 168, 0.3)",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.8rem",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: "0.72rem",
+                                fontWeight: "900",
+                                textTransform: "uppercase",
+                                letterSpacing: "0.5px",
+                                color: "#9960a8",
+                              }}
+                            >
+                              ↳ {sg.name}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: "0.65rem",
+                                fontFamily: "monospace",
+                                opacity: 0.45,
+                              }}
+                            >
+                              {sg.link}
+                            </span>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "0.68rem",
+                              fontWeight: "800",
+                              color: "#9960a8",
+                              opacity: 0.6,
+                            }}
+                          >
+                            {sg.codes.length}
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "0.8rem",
+                          }}
+                        >
+                          {sg.codes.map(renderPromoCard)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>,
+                );
+              });
+
+              // 3. Fallback for unassigned / standalone custom courses
+              const leftoverCodes = promoCodes.filter(
+                (pc) => !renderedCodeIds.has(pc.id),
+              );
+              if (leftoverCodes.length > 0) {
+                const byPath = {};
+                leftoverCodes.forEach((pc) => {
+                  const key = pc.coursePath || "other";
+                  if (!byPath[key]) byPath[key] = [];
+                  byPath[key].push(pc);
+                });
+
+                Object.entries(byPath).forEach(([pathKey, codes]) => {
+                  sections.push(
+                    <div
+                      key={`unassigned-${pathKey}`}
+                      style={{
+                        padding: "1.2rem",
+                        borderRadius: "20px",
+                        backgroundColor: "rgba(255, 252, 227, 0.6)",
+                        border: "1px dashed rgba(255, 77, 77, 0.35)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "0.8rem",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          fontWeight: "900",
+                          textTransform: "uppercase",
+                          letterSpacing: "1px",
+                          color: "#ff4d4d",
+                        }}
+                      >
+                        {getCourseLabel(pathKey)} ({codes.length})
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "0.8rem",
+                        }}
+                      >
+                        {codes.map(renderPromoCard)}
+                      </div>
+                    </div>,
+                  );
+                });
+              }
+
+              return sections;
+            })()}
+          </div>
+        )}
       </section>
     </div>
   );
