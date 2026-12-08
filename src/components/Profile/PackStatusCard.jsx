@@ -273,20 +273,40 @@ export default function PackStatusCard({
     setShowPackPicker(null);
 
     try {
+      const finalPrice = parseFloat(
+        packToBuy ? packToBuy.price : coursePricing.priceFull,
+      );
+      const finalSize = parseInt(
+        packToBuy ? packToBuy.size : coursePricing.packSize,
+        10,
+      );
+
+      if (isNaN(finalPrice) || isNaN(finalSize)) {
+        alert(
+          currentLang === "de"
+            ? "Paketpreise für diesen Kurs fehlen."
+            : "Pack pricing is not configured for this course.",
+        );
+        setIsToppingUp(null);
+        return;
+      }
+
+      const courseTitle = getCourseTitle(courseTitleKey);
+      const packSummary = `${finalSize} Session Pack (${courseTitle})`;
+
       const functions = getFunctions();
       const createCheckout = httpsCallable(functions, "createStripeCheckout");
       const result = await createCheckout({
         mode: "pack",
-        packPrice: parseFloat(
-          packToBuy ? packToBuy.price : coursePricing.priceFull,
-        ),
-        packSize: parseInt(packToBuy ? packToBuy.size : coursePricing.packSize),
+        packPrice: finalPrice,
+        packSize: finalSize,
+        packSummary,
         coursePath: `/${targetDocId}`,
         selectedDates: [],
         currentLang,
         profileId: viewingProfileId,
         profileName: activeProfile.name,
-        successUrl: `${window.location.origin}/#/success?session_id={CHECKOUT_SESSION_ID}`,
+        successUrl: `${window.location.origin}/success?session_id={CHECKOUT_SESSION_ID}&mode=pack&booked=false&packs=${encodeURIComponent(packSummary)}&netAdded=${finalSize}`,
         cancelUrl: window.location.href,
       });
       if (result.data?.url) window.location.assign(result.data.url);

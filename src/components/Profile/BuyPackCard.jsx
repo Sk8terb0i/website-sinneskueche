@@ -239,7 +239,7 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
         currentLang: currentLang,
         profileId: "main",
         profileName: userData?.firstName || "Main User",
-        successUrl: `${getBaseUrl()}#/success?session_id={CHECKOUT_SESSION_ID}&mode=pack&booked=false${giftCodes.length > 0 ? `&giftCodes=${giftCodes.join(",")}&giftNames=${giftNames.join(",")}` : ""}`,
+        successUrl: `${window.location.origin}/success?session_id={CHECKOUT_SESSION_ID}&mode=pack&booked=false&packs=${encodeURIComponent(packSummary)}${giftCodes.length > 0 ? `&giftCodes=${giftCodes.join(",")}&giftNames=${giftNames.join(",")}` : ""}`,
         cancelUrl: window.location.href,
       });
 

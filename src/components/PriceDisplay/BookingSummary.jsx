@@ -1805,7 +1805,8 @@ export default function BookingSummary({
                                 const history =
                                   getProfileHistory(targetProfileId);
                                 const rawAddons =
-                                  scheduleData?.specialAssignments?.[d.id];
+                                  scheduleData?.[d.link || coursePath]
+                                    ?.specialAssignments?.[d.id];
                                 const assignedAddonIds = Array.isArray(
                                   rawAddons,
                                 )

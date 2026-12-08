@@ -271,7 +271,7 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
           const bSnap = await getDocs(
             query(
               collection(db, "bookings"),
-              where("coursePath", "==", coursePath),
+              where("coursePath", "in", includedLinks.slice(0, 30)),
             ),
           );
           const c = {};
