@@ -97,36 +97,51 @@ export default function PackCodesTab({ isMobile, currentLang }) {
         getDocs(query(collection(db, "course_settings"))), // NEW: Fetch all courses
       ]);
 
-      // 1. Process User Balances (Main & Linked Profiles)
+      // 1. Process User Balances & All Assignable Profiles (Main & Linked Profiles)
       const everyUser = usersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
       const usersWithCredits = [];
+      const allAssignableProfiles = [];
 
       everyUser.forEach((u) => {
+        const mainProfile = { ...u, isMain: true };
+        allAssignableProfiles.push(mainProfile);
+
         // Main account credits
         const mainCredits = u.credits || {};
         const hasMainCredits = Object.values(mainCredits).some((v) => v > 0);
         if (hasMainCredits) {
-          usersWithCredits.push({ ...u, isMain: true });
+          usersWithCredits.push(mainProfile);
         }
 
-        // Sub-profile credits
-        if (u.linkedProfiles) {
+        // Sub-profile credits & modal list
+        if (Array.isArray(u.linkedProfiles)) {
           u.linkedProfiles.forEach((lp) => {
             const subCredits = lp.credits || {};
+            const subProfile = {
+              id: `${u.id}_${lp.id}`,
+              parentId: u.id,
+              parentEmail: u.email || "",
+              realSubId: lp.id,
+              firstName: lp.firstName || "Unnamed",
+              lastName: `${lp.lastName || ""} (Sub)`.trim(),
+              credits: subCredits,
+              isMain: false,
+            };
+
+            allAssignableProfiles.push(subProfile);
+
             if (Object.values(subCredits).some((v) => v > 0)) {
-              usersWithCredits.push({
-                id: `${u.id}_${lp.id}`,
-                parentId: u.id,
-                realSubId: lp.id,
-                firstName: lp.firstName,
-                lastName: lp.lastName + " (Sub)",
-                credits: subCredits,
-                isMain: false,
-              });
+              usersWithCredits.push(subProfile);
             }
           });
         }
       });
+
+      allAssignableProfiles.sort((a, b) =>
+        `${a.firstName || ""} ${a.lastName || ""}`.localeCompare(
+          `${b.firstName || ""} ${b.lastName || ""}`,
+        ),
+      );
 
       // 2. Process Codes, Filter Expirations, and Categorize
       const now = new Date();
@@ -191,7 +206,7 @@ export default function PackCodesTab({ isMobile, currentLang }) {
       setGuestCodes(sessionPacks);
       setGiftCards(gifts);
       setUserCredits(usersWithCredits);
-      setAllUsers(everyUser);
+      setAllUsers(allAssignableProfiles);
     } catch (error) {
       console.error("Error fetching admin data:", error);
     } finally {
@@ -881,18 +896,22 @@ export default function PackCodesTab({ isMobile, currentLang }) {
               className="custom-scrollbar"
             >
               {allUsers
-                .filter((u) =>
-                  (u.firstName + " " + (u.lastName || ""))
-                    .toLowerCase()
-                    .includes(modalSearch.toLowerCase()),
-                )
-                .slice(0, 8)
+                .filter((u) => {
+                  const q = modalSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  const fullName =
+                    `${u.firstName || ""} ${u.lastName || ""}`.toLowerCase();
+                  const email = (u.email || u.parentEmail || "").toLowerCase();
+                  return fullName.includes(q) || email.includes(q);
+                })
                 .map((u) => (
                   <div
                     key={u.id}
                     style={{
                       padding: "14px",
-                      border: "1px solid rgba(28,7,0,0.08)",
+                      border: u.isMain
+                        ? "1px solid rgba(28,7,0,0.08)"
+                        : "1.5px dashed rgba(153, 96, 168, 0.35)",
                       borderRadius: "16px",
                       backgroundColor: "rgba(255,255,255,0.4)",
                     }}
@@ -905,16 +924,27 @@ export default function PackCodesTab({ isMobile, currentLang }) {
                         marginBottom: "12px",
                       }}
                     >
-                      <p
-                        style={{
-                          margin: 0,
-                          fontWeight: "800",
-                          fontSize: "0.95rem",
-                          color: "#1c0700",
-                        }}
-                      >
-                        {u.firstName} {u.lastName}
-                      </p>
+                      <div>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontWeight: "800",
+                            fontSize: "0.95rem",
+                            color: "#1c0700",
+                          }}
+                        >
+                          {u.firstName || "Unnamed"} {u.lastName || ""}
+                        </p>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: "0.7rem",
+                            opacity: 0.55,
+                          }}
+                        >
+                          {u.isMain ? u.email : `Linked to: ${u.parentEmail}`}
+                        </p>
+                      </div>
                       <ShieldCheck size={18} color="#4e5f28" opacity={0.3} />
                     </div>
                     <div
