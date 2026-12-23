@@ -472,9 +472,10 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
           .forEach((sp) => {
             const pId = sp.profileId || "guest";
             if (!newPackRemaining[pId]) newPackRemaining[pId] = {};
-            const packSize = parseInt(
-              pricingMap[sp.link]?.packs?.[sp.packIdx]?.size || 0,
-            );
+            const packSize =
+              sp.packIdx === "single"
+                ? 1
+                : parseInt(pricingMap[sp.link]?.packs?.[sp.packIdx]?.size || 0);
             newPackRemaining[pId][sp.link] =
               (newPackRemaining[pId][sp.link] || 0) + packSize;
           });
@@ -562,7 +563,14 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
         packSummary = modifiedSize
           .map((sp) => {
             const pData = pricingMap[sp.link];
-            const pack = pData?.packs?.[sp.packIdx];
+            const isSingle = sp.packIdx === "single";
+            const pack = isSingle
+              ? { size: 1, price: pData?.priceSingle }
+              : pData?.packs?.[sp.packIdx];
+            const cName =
+              pData?.[`name${currentLang === "en" ? "En" : "De"}`] ||
+              pData?.courseName ||
+              sp.link.replace(/\//g, "");
             let suffix = "";
             if (sp.isGift)
               suffix = ` [GIFT for ${sp.recipientName || (currentLang === "en" ? "Someone" : "Jemanden")}]`;
@@ -572,7 +580,9 @@ export default function PriceDisplay({ coursePath, currentLang, forceExpand }) {
               sp.profileId !== "guest"
             )
               suffix = " [SUB-PROFILE]";
-            return `${pack?.size} Session Pack (${pData?.courseName || sp.link.replace(/\//g, "")})${suffix}`;
+            return isSingle
+              ? `1 Session (${cName})${suffix}`
+              : `${pack?.size} Session Pack (${cName})${suffix}`;
           })
           .join(" + ");
       }

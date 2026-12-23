@@ -579,7 +579,7 @@ export default function BookingSummary({
       : []),
   ];
 
-  const isBuyingPack = selectedPacks.length > 0;
+  const isBuyingPack = selectedPacks.some((sp) => sp.packIdx !== "single");
   const isUsingCredits =
     usableCredits > 0 || (activePackCode && activePackCode.remaining > 0);
   const qualifiesForFreeAddon = isBuyingPack || isUsingCredits;
@@ -629,16 +629,25 @@ export default function BookingSummary({
   let infoSentence = "";
   const breakdownMap = {};
 
-  // 1. Calculate base cost of all selected packs
+  // 1. Calculate base cost of all selected packs (including 1-session gifts)
   selectedPacks.forEach((sp) => {
     const pData = pricingMap[sp.link];
-    const pack = pData?.packs?.[sp.packIdx];
+    const isSingle = sp.packIdx === "single";
+    const pack = isSingle
+      ? { size: 1, price: pData?.priceSingle || 0 }
+      : pData?.packs?.[sp.packIdx];
     if (pack) {
       finalPackPrice += parseFloat(pack.price || 0);
 
-      const courseName = pData?.courseName || sp.link.replace(/\//g, "");
-      const packTitle =
-        currentLang === "en"
+      const courseName =
+        pData?.[`name${currentLang === "en" ? "En" : "De"}`] ||
+        pData?.courseName ||
+        sp.link.replace(/\//g, "");
+      const packTitle = isSingle
+        ? currentLang === "en"
+          ? `1 Session Gift: ${courseName}`
+          : `1 Einzeltermin (Geschenk): ${courseName}`
+        : currentLang === "en"
           ? `${pack.size} Session Pack: ${courseName}`
           : `${pack.size}er Karte: ${courseName}`;
 
@@ -653,7 +662,6 @@ export default function BookingSummary({
       }
       breakdownMap[packTitle].count++;
 
-      // Now we just use the variable directly!
       const personName = sp.isGift
         ? sp.recipientName || (currentLang === "en" ? "Gift" : "Geschenk")
         : availableProfiles.find((p) => p.id === sp.profileId)?.name ||
@@ -1324,11 +1332,11 @@ export default function BookingSummary({
           >
             {currentLang === "en"
               ? pricing?.hasPack
-                ? "Select a date from the calendar and/or choose a session pack below."
-                : "Select a date from the calendar above."
+                ? "Select a date from the calendar and/or choose a pack or gift below."
+                : "Select a date from the calendar or gift a single session below."
               : pricing?.hasPack
-                ? "Termin im Kalender wählen und/oder ein Kurspaket unten hinzufügen."
-                : "Bitte wähle einen Termin im Kalender aus."}
+                ? "Termin im Kalender wählen und/oder unten ein Paket oder Geschenk hinzufügen."
+                : "Wähle einen Termin im Kalender oder verschenke unten einen Einzeltermin."}
           </p>
         </div>
       ) : (
@@ -2436,9 +2444,14 @@ export default function BookingSummary({
               >
                 {selectedPacks.map((sp) => {
                   const pData = pricingMap[sp.link];
-                  const packDef = pData?.packs?.[sp.packIdx];
+                  const isSingle = sp.packIdx === "single";
+                  const packDef = isSingle
+                    ? { size: 1, price: pData?.priceSingle || 0 }
+                    : pData?.packs?.[sp.packIdx];
                   const courseName =
-                    pData?.courseName || sp.link.replace(/\//g, "");
+                    pData?.[`name${currentLang === "en" ? "En" : "De"}`] ||
+                    pData?.courseName ||
+                    sp.link.replace(/\//g, "");
                   const profName = sp.isGift
                     ? currentLang === "en"
                       ? "Gift"
@@ -2473,7 +2486,9 @@ export default function BookingSummary({
                             color: "#1c0700",
                           }}
                         >
-                          {packDef?.size} Session Pack - {courseName}
+                          {isSingle
+                            ? `${currentLang === "en" ? "1 Session" : "1 Einzeltermin"} - ${courseName}`
+                            : `${packDef?.size} Session Pack - ${courseName}`}
                         </span>
                         <button
                           onClick={() =>
@@ -2582,27 +2597,31 @@ export default function BookingSummary({
 
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-        {hasAnyPacks && (
-          <div
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <span
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
+              fontSize: "0.75rem",
+              fontWeight: "900",
+              letterSpacing: "1px",
+              opacity: 0.6,
+              textTransform: "uppercase",
             }}
           >
-            <span
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: "900",
-                letterSpacing: "1px",
-                opacity: 0.6,
-                textTransform: "uppercase",
-              }}
-            >
-              {currentLang === "en"
-                ? "Purchase Session Packs"
-                : "Kurspakete wählen"}
-            </span>
+            {hasAnyPacks
+              ? currentLang === "en"
+                ? "Tickets, Packs & Gifts"
+                : "Tickets, Pakete & Geschenke"
+              : currentLang === "en"
+                ? "Gift a Single Session"
+                : "Einzeltermin verschenken"}
+          </span>
+          {hasAnyPacks && (
             <button
               onClick={() => setShowPackInfo(true)}
               style={{
@@ -2615,14 +2634,19 @@ export default function BookingSummary({
             >
               <Info size={18} />
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {Object.keys(pricingMap)
           .sort()
           .map((link) => {
-            const coursePacks = pricingMap[link]?.packs || [];
-            if (coursePacks.length === 0) return null;
+            const coursePacks =
+              pricingMap[link]?.hasPack && pricingMap[link]?.packs?.length > 0
+                ? pricingMap[link].packs
+                : [];
+            const hasSinglePrice =
+              parseFloat(pricingMap[link]?.priceSingle || 0) > 0;
+            if (coursePacks.length === 0 && !hasSinglePrice) return null;
 
             const matchingEvent = availableDates.find((e) => e.link === link);
             const courseName =
@@ -2633,14 +2657,21 @@ export default function BookingSummary({
                   : matchingEvent.title
                 : pricingMap[link]?.courseName || link.replace(/\//g, ""));
 
-            const hasPackForCourse = selectedPacks.some((p) => p.link === link);
+            const hasMultiPackForCourse = selectedPacks.some(
+              (p) => p.link === link && !p.isGift,
+            );
+            const singleGiftCount = selectedPacks.filter(
+              (p) => p.link === link && p.packIdx === "single" && p.isGift,
+            ).length;
 
             const sessionsForThisCourse = selectedDates
               .filter((d) => (d.link || coursePath) === link)
               .reduce((acc, d) => acc + (d.attendees?.length || 1), 0);
 
             const isSingleSelected =
-              !hasPackForCourse && sessionsForThisCourse > 0;
+              (!hasMultiPackForCourse && sessionsForThisCourse > 0) ||
+              singleGiftCount > 0;
+            const isSingleExpanded = expandedPacks[`${link}_single`];
 
             const singleTextEn =
               sessionsForThisCourse > 0
@@ -2673,124 +2704,314 @@ export default function BookingSummary({
                   {courseName}
                 </div>
 
-                <div
-                  onClick={() =>
-                    setSelectedPacks((prev) =>
-                      prev.filter((p) => p.link !== link),
-                    )
-                  }
-                  style={{
-                    backgroundColor: isSingleSelected
-                      ? "rgba(202, 175, 243, 0.25)"
-                      : "rgba(202, 175, 243, 0.05)",
-                    borderRadius: "16px",
-                    padding: "1rem",
-                    border: isSingleSelected
-                      ? "2px solid #9960a8"
-                      : "1px solid rgba(202, 175, 243, 0.15)",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    fontWeight: "800",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    {isSingleSelected && (
-                      <Check size={14} color="#9960a8" strokeWidth={4} />
-                    )}
-                    <span
+                {hasSinglePrice && (
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <div
+                      onClick={() => {
+                        if (
+                          hasMultiPackForCourse &&
+                          sessionsForThisCourse > 0
+                        ) {
+                          setSelectedPacks((prev) =>
+                            prev.filter((p) => !(p.link === link && !p.isGift)),
+                          );
+                        }
+                        setExpandedPacks((prev) => ({
+                          ...prev,
+                          [`${link}_single`]: !prev[`${link}_single`],
+                        }));
+                      }}
                       style={{
-                        color: isSingleSelected
-                          ? "#1c0700"
-                          : "rgba(28,7,0,0.5)",
+                        backgroundColor:
+                          isSingleSelected || isSingleExpanded
+                            ? "rgba(202, 175, 243, 0.25)"
+                            : "rgba(202, 175, 243, 0.05)",
+                        borderRadius: isSingleExpanded
+                          ? "16px 16px 0 0"
+                          : "16px",
+                        padding: "1rem",
+                        border:
+                          isSingleSelected || isSingleExpanded
+                            ? "2px solid #9960a8"
+                            : "1px solid rgba(202, 175, 243, 0.15)",
+                        borderBottom: isSingleExpanded ? "none" : undefined,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        fontWeight: "800",
+                        fontSize: "0.9rem",
+                        position: "relative",
+                        zIndex: 2,
                       }}
                     >
-                      {currentLang === "en" ? singleTextEn : singleTextDe}
-                    </span>
-                  </div>
-                  <span
-                    style={{
-                      fontWeight: isMobile ? "700" : "800",
-                      color: "#4e5f28",
-                      fontSize: isMobile ? "0.9rem" : "0.95rem",
-                      whiteSpace: "nowrap",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    {(() => {
-                      const baseSinglePrice = parseFloat(
-                        pricingMap[link]?.priceSingle || 0,
-                      );
-                      const relevantDates = selectedDates.filter(
-                        (d) => (d.link || coursePath) === link,
-                      );
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "8px",
+                        }}
+                      >
+                        {isSingleExpanded ? (
+                          <ChevronDown size={16} color="#9960a8" />
+                        ) : (
+                          <ChevronUp size={16} color="#9960a8" />
+                        )}
+                        {isSingleSelected && (
+                          <Check size={14} color="#9960a8" strokeWidth={4} />
+                        )}
+                        <span
+                          style={{
+                            color:
+                              isSingleSelected || isSingleExpanded
+                                ? "#1c0700"
+                                : "rgba(28,7,0,0.65)",
+                          }}
+                        >
+                          {currentLang === "en" ? singleTextEn : singleTextDe}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          fontWeight: isMobile ? "700" : "800",
+                          color: "#4e5f28",
+                          fontSize: isMobile ? "0.9rem" : "0.95rem",
+                          whiteSpace: "nowrap",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        {(() => {
+                          const baseSinglePrice = parseFloat(
+                            pricingMap[link]?.priceSingle || 0,
+                          );
+                          const relevantDates = selectedDates.filter(
+                            (d) => (d.link || coursePath) === link,
+                          );
 
-                      let totalBase = 0;
-                      let totalDiscounted = 0;
-                      let hasDiscount = false;
+                          let totalBase = 0;
+                          let totalDiscounted = 0;
+                          let hasDiscount = false;
 
-                      if (sessionsForThisCourse > 0) {
-                        relevantDates.forEach((d) => {
-                          const attendees =
-                            d.attendees?.length > 0
-                              ? d.attendees
-                              : [{ profileId: currentUser ? "main" : "guest" }];
+                          if (sessionsForThisCourse > 0) {
+                            relevantDates.forEach((d) => {
+                              const attendees =
+                                d.attendees?.length > 0
+                                  ? d.attendees
+                                  : [
+                                      {
+                                        profileId: currentUser
+                                          ? "main"
+                                          : "guest",
+                                      },
+                                    ];
 
-                          attendees.forEach((att) => {
-                            const pid =
-                              att.profileId || (currentUser ? "main" : "guest");
-                            const isKultur = checkKulturlegi(pid);
-                            totalBase += baseSinglePrice;
-                            if (isKultur) {
-                              totalDiscounted += baseSinglePrice * 0.7;
+                              attendees.forEach((att) => {
+                                const pid =
+                                  att.profileId ||
+                                  (currentUser ? "main" : "guest");
+                                const isKultur = checkKulturlegi(pid);
+                                totalBase += baseSinglePrice;
+                                if (isKultur) {
+                                  totalDiscounted += baseSinglePrice * 0.7;
+                                  hasDiscount = true;
+                                } else {
+                                  totalDiscounted += baseSinglePrice;
+                                }
+                              });
+                            });
+                          } else {
+                            totalBase = baseSinglePrice;
+                            const isKultur = checkKulturlegi("main");
+                            if (isKultur && singleGiftCount === 0) {
+                              totalDiscounted = baseSinglePrice * 0.7;
                               hasDiscount = true;
                             } else {
-                              totalDiscounted += baseSinglePrice;
+                              totalDiscounted = baseSinglePrice;
                             }
-                          });
-                        });
-                      } else {
-                        // Default to 1 session if no dates are selected yet
-                        totalBase = baseSinglePrice;
-                        const isKultur = checkKulturlegi("main");
-                        if (isKultur) {
-                          totalDiscounted = baseSinglePrice * 0.7;
-                          hasDiscount = true;
-                        } else {
-                          totalDiscounted = baseSinglePrice;
-                        }
-                      }
+                          }
 
-                      return hasDiscount ? (
-                        <>
+                          return hasDiscount ? (
+                            <>
+                              <span
+                                style={{
+                                  textDecoration: "line-through",
+                                  opacity: 0.5,
+                                  fontSize: "0.85em",
+                                  color: "#1c0700",
+                                }}
+                              >
+                                {formatPrice(totalBase)} CHF
+                              </span>
+                              <span>{formatPrice(totalDiscounted)} CHF</span>
+                            </>
+                          ) : (
+                            `${formatPrice(totalBase)} CHF`
+                          );
+                        })()}
+                      </span>
+                    </div>
+
+                    {isSingleExpanded && (
+                      <div
+                        style={{
+                          padding: "1rem",
+                          backgroundColor: "rgba(202, 175, 243, 0.08)",
+                          border: "2px solid #9960a8",
+                          borderTop: "none",
+                          borderBottomLeftRadius: "16px",
+                          borderBottomRightRadius: "16px",
+                          marginTop: "-2px",
+                          zIndex: 1,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "8px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "16px",
+                          }}
+                        >
                           <span
                             style={{
-                              textDecoration: "line-through",
-                              opacity: 0.5,
-                              fontSize: "0.85em",
+                              fontSize: "0.9rem",
+                              fontWeight: "700",
                               color: "#1c0700",
+                              cursor: "pointer",
+                              userSelect: "none",
+                            }}
+                            onClick={() =>
+                              setGiftPrompt({
+                                link,
+                                packIdx: "single",
+                                isSingleEntry: true,
+                                profileId: "gift",
+                                isGift: true,
+                                recipientName: "",
+                              })
+                            }
+                          >
+                            {currentLang === "en"
+                              ? "Buy as a Gift (no date needed)"
+                              : "Als Geschenk kaufen (ohne Datum)"}
+                          </span>
+
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "8px",
+                              backgroundColor: "rgba(202, 175, 243, 0.1)",
+                              borderRadius: "8px",
+                              padding: "2px 4px",
+                              flexShrink: 0,
                             }}
                           >
-                            {formatPrice(totalBase)} CHF
+                            <button
+                              disabled={singleGiftCount === 0}
+                              onClick={() => {
+                                setSelectedPacks((prev) => {
+                                  const idxToRemove = prev.findIndex(
+                                    (p) =>
+                                      p.link === link &&
+                                      p.packIdx === "single" &&
+                                      p.isGift,
+                                  );
+                                  if (idxToRemove !== -1) {
+                                    const next = [...prev];
+                                    next.splice(idxToRemove, 1);
+                                    return next;
+                                  }
+                                  return prev;
+                                });
+                              }}
+                              style={{
+                                border: "none",
+                                background: "none",
+                                cursor:
+                                  singleGiftCount === 0
+                                    ? "not-allowed"
+                                    : "pointer",
+                                fontWeight: "900",
+                                color: "#9960a8",
+                                padding: "0 6px",
+                                opacity: singleGiftCount === 0 ? 0.3 : 1,
+                              }}
+                            >
+                              -
+                            </button>
+                            <span
+                              style={{
+                                fontWeight: "900",
+                                fontSize: "0.85rem",
+                                minWidth: "10px",
+                                textAlign: "center",
+                                color: "#9960a8",
+                              }}
+                            >
+                              {singleGiftCount}
+                            </span>
+                            <button
+                              onClick={() =>
+                                setGiftPrompt({
+                                  link,
+                                  packIdx: "single",
+                                  isSingleEntry: true,
+                                  profileId: "gift",
+                                  isGift: true,
+                                  recipientName: "",
+                                })
+                              }
+                              style={{
+                                border: "none",
+                                background: "none",
+                                cursor: "pointer",
+                                fontWeight: "900",
+                                color: "#9960a8",
+                                padding: "0 6px",
+                              }}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+
+                        {singleGiftCount > 0 ? (
+                          <span
+                            style={{
+                              fontSize: isMobile ? "0.65rem" : "0.75rem",
+                              color: "#4e5f28",
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            {currentLang === "en"
+                              ? "1 session credit sent as a PDF gift voucher code (valid 1 year)."
+                              : "1 Einzeltermin wird als PDF-Geschenkgutschein-Code gesendet (1 Jahr gültig)."}
                           </span>
-                          <span>{formatPrice(totalDiscounted)} CHF</span>
-                        </>
-                      ) : (
-                        `${formatPrice(totalBase)} CHF`
-                      );
-                    })()}
-                  </span>
-                </div>
+                        ) : (
+                          sessionsForThisCourse === 0 && (
+                            <span
+                              style={{
+                                fontSize: "0.72rem",
+                                opacity: 0.6,
+                                lineHeight: 1.4,
+                              }}
+                            >
+                              {currentLang === "en"
+                                ? "Booking for yourself? Pick a date in the calendar. Buying a gift? Tap + above."
+                                : "Für dich selbst? Wähle ein Datum im Kalender. Als Geschenk? Tippe oben auf +."}
+                            </span>
+                          )
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {coursePacks.map((pack, pIdx) => {
                   const isPackExpanded = expandedPacks[`${link}_${pIdx}`];
@@ -3626,7 +3847,17 @@ export default function BookingSummary({
           {renderPackOption()}
           {renderTermsAgreement()}
           <button
-            onClick={() =>
+            disabled={!hasSelection && selectedPacks.length === 0}
+            onClick={() => {
+              if (!hasSelection && selectedPacks.length === 0) return;
+              if (
+                !currentUser &&
+                (!guestInfo.firstName?.trim() || !guestInfo.email?.trim())
+              ) {
+                setShowGuestError(true);
+                return;
+              }
+              setShowGuestError(false);
               validateAndProceed(() => {
                 const packCount = selectedPacks.length;
                 if (packCount > 0) {
@@ -3652,9 +3883,16 @@ export default function BookingSummary({
                     discountAmount,
                   );
                 }
-              })
-            }
-            style={{ ...S.primaryBtnStyle(isMobile) }}
+              });
+            }}
+            style={{
+              ...S.primaryBtnStyle(isMobile),
+              opacity: !hasSelection && selectedPacks.length === 0 ? 0.45 : 1,
+              cursor:
+                !hasSelection && selectedPacks.length === 0
+                  ? "not-allowed"
+                  : "pointer",
+            }}
           >
             {(() => {
               const priceNum =
@@ -3695,6 +3933,27 @@ export default function BookingSummary({
                   : actionTextDe;
             })()}
           </button>
+          {showGuestError &&
+            !hasSelection &&
+            !currentUser &&
+            (!guestInfo.firstName?.trim() || !guestInfo.email?.trim()) && (
+              <p
+                style={{
+                  margin: "4px 0 0 0",
+                  fontSize: "0.75rem",
+                  color: "#c0392b",
+                  fontWeight: "700",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                }}
+              >
+                <AlertCircle size={13} />
+                {currentLang === "en"
+                  ? "Please enter your name and email above to continue."
+                  : "Bitte gib oben deinen Namen und deine E-Mail ein, um fortzufahren."}
+              </p>
+            )}
         </div>
       )}
     </div>
@@ -4325,7 +4584,9 @@ export default function BookingSummary({
                 </p>
               </div>
             ) : Object.values(pricingMap).some(
-                (p) => p.hasPack && p.packs?.length > 0,
+                (p) =>
+                  (p.hasPack && p.packs?.length > 0) ||
+                  parseFloat(p.priceSingle || 0) > 0,
               ) ? (
               renderPurchaseOptionsContent()
             ) : null}

@@ -324,11 +324,17 @@ const generateGiftCardPDF = (
       }
 
       // Course/Pack info
+      const pdfPackLabel =
+        Number(packSize) === 1
+          ? lang === "de"
+            ? `1 Einzeltermin - ${courseKey}`
+            : `1 Session - ${courseKey}`
+          : `${packSize} Session Pack - ${courseKey}`;
       doc
         .font("Helvetica")
         .fontSize(14)
         .fillColor("#1c0700")
-        .text(`${packSize} Session Pack - ${courseKey}`, 0, 175, {
+        .text(pdfPackLabel, 0, 175, {
           align: "center",
           opacity: 0.8,
         });
@@ -1105,9 +1111,13 @@ exports.handleStripeWebhook = onRequest(
 
               let packSizeValue = parseInt(packSize || 0);
               if (isMultiPack) {
-                packSizeValue = parseInt(
-                  sData.packs?.[pIdx]?.size || sData.packSize || 0,
-                );
+                if (pIdx === "single" || sp.isSingleEntry) {
+                  packSizeValue = 1;
+                } else {
+                  packSizeValue = parseInt(
+                    sData.packs?.[pIdx]?.size || sData.packSize || 0,
+                  );
+                }
               }
 
               const courseNetIncrease = packSizeValue;

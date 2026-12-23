@@ -11,8 +11,15 @@ import {
 } from "lucide-react";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "../../firebase";
+import AtelierSelect from "../UI/AtelierSelect";
+import { useDialog } from "../../contexts/DialogContext";
+import { useIsMobile } from "../../hooks/useIsMobile";
 
 export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
+  const { showAlert } = useDialog();
+  const isMobile = useIsMobile(768);
+  const isNarrow = useIsMobile(480);
+
   const [selectedCoursePack, setSelectedCoursePack] = useState("");
   const [cart, setCart] = useState([]);
   const [selectedProfileId, setSelectedProfileId] = useState("main");
@@ -24,17 +31,15 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
   const [activePromo, setActivePromo] = useState(null);
   const [codeStatus, setCodeStatus] = useState({ loading: false, error: "" });
 
-  // Build the array of available profiles
   const allProfiles = useMemo(() => {
     const profiles = [
       { id: "main", name: currentLang === "de" ? "Mich" : "Me" },
+      {
+        id: "gift",
+        name: currentLang === "en" ? "Buy as a Gift" : "Als Geschenk kaufen",
+        isGift: true,
+      },
     ];
-    // Add Gift Option
-    profiles.push({
-      id: "gift",
-      name: currentLang === "en" ? "Buy as a Gift" : "Als Geschenk kaufen",
-      isGift: true,
-    });
     if (userData?.linkedProfiles) {
       userData.linkedProfiles.forEach((p) => {
         profiles.push({ id: p.id, name: `${p.firstName} ${p.lastName}` });
@@ -43,24 +48,67 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
     return profiles;
   }, [userData, currentLang]);
 
-  // Group packs by course name
-  const groupedPacks = useMemo(() => {
-    return packCourses.reduce((acc, pack) => {
-      const name = pack.courseName || "Other";
-      if (!acc[name]) acc[name] = [];
-      acc[name].push(pack);
-      return acc;
-    }, {});
-  }, [packCourses]);
+  const courseSelectGroups = useMemo(() => {
+    const isGiftMode = selectedProfileId === "gift";
+    const grouped = {};
+
+    packCourses.forEach((courseDoc) => {
+      const hasMultiPacks = courseDoc.hasPack && courseDoc.packs?.length > 0;
+      const singlePrice = parseFloat(courseDoc.priceSingle || 0);
+      const canShowSingleGift = isGiftMode && singlePrice > 0;
+
+      if (!hasMultiPacks && !canShowSingleGift) return;
+
+      const dynamicCourseName =
+        courseDoc[`name${currentLang === "en" ? "En" : "De"}`] ||
+        courseDoc.courseName ||
+        courseDoc.id;
+
+      if (!grouped[dynamicCourseName]) grouped[dynamicCourseName] = [];
+
+      if (canShowSingleGift) {
+        grouped[dynamicCourseName].push({
+          value: `${courseDoc.id}|single`,
+          label: `1 ${currentLang === "de" ? "Einzeltermin (Geschenk)" : "Single Session (Gift)"} · ${dynamicCourseName} · ${singlePrice} CHF`,
+        });
+      }
+
+      if (hasMultiPacks) {
+        (courseDoc.packs || []).forEach((p) => {
+          grouped[dynamicCourseName].push({
+            value: `${courseDoc.id}|${p.size}`,
+            label: `${p.size} ${currentLang === "de" ? "Paket" : "Pack"} · ${dynamicCourseName} · ${p.price} CHF`,
+          });
+        });
+      }
+    });
+
+    return Object.entries(grouped).map(([label, options]) => ({
+      label,
+      options,
+    }));
+  }, [packCourses, selectedProfileId, currentLang]);
+
+  const handleProfileChange = (newProfileId) => {
+    setSelectedProfileId(newProfileId);
+    if (newProfileId !== "gift" && selectedCoursePack.endsWith("|single")) {
+      setSelectedCoursePack("");
+    }
+  };
 
   const handleAddToCart = () => {
     if (!selectedCoursePack) return;
     const [courseId, packSize] = selectedCoursePack.split("|");
     const course = packCourses.find((c) => c.id === courseId);
-    const packIdx = course?.packs?.findIndex(
-      (p) => String(p.size) === String(packSize),
-    );
-    const pack = course?.packs?.[packIdx];
+    if (!course) return;
+
+    const isSingle = packSize === "single";
+    const packIdx = isSingle
+      ? "single"
+      : course?.packs?.findIndex((p) => String(p.size) === String(packSize));
+    const pack = isSingle
+      ? { size: 1, price: parseFloat(course.priceSingle || 0) }
+      : course?.packs?.[packIdx];
     const targetProfile = allProfiles.find((p) => p.id === selectedProfileId);
 
     if (course && pack) {
@@ -71,6 +119,7 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
           course,
           pack,
           packIdx,
+          isSingleEntry: isSingle,
           profileId: selectedProfileId,
           profileName: targetProfile?.name || "Unknown",
           isGift: selectedProfileId === "gift",
@@ -168,15 +217,6 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
     const createCheckout = httpsCallable(functions, "createStripeCheckout");
 
     try {
-      const getBaseUrl = () => {
-        const origin = window.location.origin;
-        if (origin.includes("github.io")) {
-          return `${origin}/website-sinneskueche/`;
-        }
-        const path = window.location.pathname;
-        return `${origin}${path}${path.endsWith("/") ? "" : "/"}`;
-      };
-
       let giftCodes = [];
       let giftNames = [];
 
@@ -196,7 +236,8 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
           return {
             link: `/${item.course.id}`,
             packIdx: item.packIdx,
-            profileId: "guest", // Webhook handles guest assignment if it's a gift code
+            isSingleEntry: !!item.isSingleEntry,
+            profileId: "guest",
             isGift: true,
             giftCode: code,
             recipientName:
@@ -224,7 +265,9 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
           } else if (item.profileId !== "main" && item.profileId !== "guest") {
             suffix = ` [SUB-PROFILE]`;
           }
-          return `${item.pack.size} Session Pack (${cName})${suffix}`;
+          return item.isSingleEntry
+            ? `1 Session (${cName})${suffix}`
+            : `${item.pack.size} Session Pack (${cName})${suffix}`;
         })
         .join(" + ");
 
@@ -247,17 +290,21 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
     } catch (err) {
       console.error(err);
       setIsProcessing(false);
-      alert("Checkout failed. Please try again.");
+      await showAlert(
+        currentLang === "de"
+          ? "Zahlung fehlgeschlagen. Bitte versuche es erneut."
+          : "Checkout failed. Please try again.",
+        { isDanger: true },
+      );
     }
   };
 
   return (
-    <div style={styles.card}>
+    <div style={styles.card(isMobile)}>
       <h3 style={styles.cardTitle}>
         <ShoppingBag size={20} /> {t.buyPack}
       </h3>
 
-      {/* Profile Selector */}
       {allProfiles.length > 1 && (
         <div
           style={{
@@ -267,23 +314,15 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
             gap: "10px",
           }}
         >
-          <User size={16} color="#9960a8" />
-          <select
+          <User size={16} color="#9960a8" style={{ flexShrink: 0 }} />
+          <AtelierSelect
             value={selectedProfileId}
-            onChange={(e) => setSelectedProfileId(e.target.value)}
-            style={{
-              ...styles.select,
-              padding: "8px 12px",
-              flex: "none",
-              width: "auto",
-            }}
-          >
-            {allProfiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {currentLang === "de" ? "Für: " : "For: "} {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={handleProfileChange}
+            options={allProfiles.map((p) => ({
+              value: p.id,
+              label: `${currentLang === "de" ? "Für: " : "For: "}${p.name}`,
+            }))}
+          />
         </div>
       )}
 
@@ -295,38 +334,19 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
           }
           value={giftRecipient}
           onChange={(e) => setGiftRecipient(e.target.value)}
-          style={{ ...styles.select, marginBottom: "1rem" }}
+          style={{ ...styles.input, marginBottom: "1rem" }}
         />
       )}
 
-      <div style={styles.row}>
-        <select
-          value={selectedCoursePack}
-          onChange={(e) => setSelectedCoursePack(e.target.value)}
-          style={styles.select}
-        >
-          <option value="">{t.selectCourse || "Select a course"}</option>
-          {Object.entries(groupedPacks).map(([courseName, courses]) => (
-            <optgroup key={courseName} label={courseName}>
-              {courses.map((courseDoc) =>
-                (courseDoc.packs || []).map((p, idx) => {
-                  const dynamicCourseName =
-                    courseDoc[`name${currentLang === "en" ? "En" : "De"}`] ||
-                    courseName;
-                  return (
-                    <option
-                      key={`${courseDoc.id}-${p.size}-${idx}`}
-                      value={`${courseDoc.id}|${p.size}`}
-                    >
-                      {p.size} {currentLang === "de" ? "Paket" : "Pack"} ·{" "}
-                      {dynamicCourseName} · {p.price} CHF
-                    </option>
-                  );
-                }),
-              )}
-            </optgroup>
-          ))}
-        </select>
+      <div style={styles.row(isNarrow)}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <AtelierSelect
+            value={selectedCoursePack}
+            onChange={(val) => setSelectedCoursePack(val)}
+            groups={courseSelectGroups}
+            placeholder={t.selectCourse || "Select a course"}
+          />
+        </div>
         <button
           onClick={handleAddToCart}
           disabled={
@@ -347,11 +367,10 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
         </button>
       </div>
 
-      {/* CART SECTION */}
       {cart.length > 0 && (
         <div style={styles.cartContainer}>
           <h4 style={styles.cartTitle}>
-            {currentLang === "en" ? "Selected Packs" : "Ausgewählte Pakete"}
+            {currentLang === "en" ? "Selected Items" : "Auswahl"}
           </h4>
           <div style={styles.cartList}>
             {cart.map((item) => {
@@ -362,7 +381,9 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
                 <div key={item.id} style={styles.cartItem}>
                   <div style={styles.cartItemTop}>
                     <span style={styles.cartItemName}>
-                      {item.pack.size} Session Pack - {cName}
+                      {item.isSingleEntry
+                        ? `${currentLang === "en" ? "1 Session" : "1 Einzeltermin"} - ${cName}`
+                        : `${item.pack.size} Session Pack - ${cName}`}
                     </span>
                     <button
                       onClick={() => handleRemoveFromCart(item.id)}
@@ -460,6 +481,17 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
                     placeholder="e.g. SUMMER24"
                     value={codeInput}
                     onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (
+                        e.key === "Enter" &&
+                        !activePromo &&
+                        !codeStatus.loading &&
+                        codeInput.trim()
+                      ) {
+                        e.preventDefault();
+                        handleApplyCode();
+                      }
+                    }}
                     disabled={activePromo}
                     style={{
                       padding: "10px 12px",
@@ -467,11 +499,11 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
                       border: "1px solid rgba(28,7,0,0.1)",
                       background: activePromo
                         ? "rgba(78, 95, 40, 0.05)"
-                        : "rgba(255, 252, 227, 0.4)",
+                        : "#fdf8e1",
                       flex: 1,
                       fontFamily: "Satoshi",
                       outline: "none",
-                      fontSize: "0.85rem",
+                      fontSize: "1rem",
                     }}
                   />
                   {!activePromo && (
@@ -520,8 +552,7 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
                   <p
                     style={{
                       fontSize: "0.75rem",
-                      color: "#1c0700",
-                      opacity: 0.7,
+                      color: "#c0392b",
                       marginTop: "4px",
                       fontWeight: "bold",
                       display: "flex",
@@ -544,7 +575,7 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
                 marginTop: "1rem",
                 fontSize: "0.9rem",
                 fontWeight: "700",
-                color: "#e74c3c",
+                color: "#c0392b",
               }}
             >
               <span>{currentLang === "en" ? "Discount:" : "Rabatt:"}</span>
@@ -575,7 +606,7 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
             onClick={handleBuy}
             disabled={isProcessing}
             style={{
-              ...styles.buyBtn,
+              ...styles.buyBtn(isNarrow),
               opacity: isProcessing ? 0.7 : 1,
               marginTop: "1rem",
               width: "100%",
@@ -594,14 +625,14 @@ export default function BuyPackCard({ packCourses, currentLang, t, userData }) {
 }
 
 const styles = {
-  card: {
+  card: (isMobile) => ({
     background: "#fdf8e1",
-    padding: window.innerWidth < 768 ? "1.5rem" : "2rem",
+    padding: isMobile ? "1.5rem" : "2rem",
     borderRadius: "24px",
     border: "1px solid rgba(28, 7, 0, 0.08)",
     width: "100%",
     boxSizing: "border-box",
-  },
+  }),
   cardTitle: {
     fontFamily: "Harmond-SemiBoldCondensed",
     fontSize: "1.8rem",
@@ -611,24 +642,25 @@ const styles = {
     alignItems: "center",
     gap: "10px",
   },
-  row: {
+  row: (isNarrow) => ({
     display: "flex",
     gap: "12px",
-    flexDirection: window.innerWidth < 480 ? "column" : "row",
+    flexDirection: isNarrow ? "column" : "row",
     width: "100%",
-  },
-  select: {
-    flex: 1,
-    padding: "12px",
+  }),
+  input: {
+    padding: "12px 14px",
     borderRadius: "12px",
-    border: "1px solid rgba(28,7,0,0.1)",
-    background: "#fffce3",
+    border: "1px solid rgba(28,7,0,0.12)",
+    background: "#fdf8e1",
     fontFamily: "Satoshi",
+    fontSize: "1rem",
     width: "100%",
     boxSizing: "border-box",
     outline: "none",
+    color: "#1c0700",
   },
-  buyBtn: {
+  buyBtn: (isNarrow) => ({
     padding: "12px 24px",
     borderRadius: "100px",
     border: "none",
@@ -636,13 +668,13 @@ const styles = {
     color: "#fff",
     fontWeight: "bold",
     cursor: "pointer",
-    width: window.innerWidth < 480 ? "100%" : "auto",
+    width: isNarrow ? "100%" : "auto",
     transition: "opacity 0.2s",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     gap: "8px",
-  },
+  }),
   addBtn: {
     padding: "12px 20px",
     borderRadius: "12px",
@@ -656,6 +688,7 @@ const styles = {
     justifyContent: "center",
     gap: "6px",
     transition: "opacity 0.2s",
+    flexShrink: 0,
   },
   cartContainer: {
     marginTop: "1.5rem",

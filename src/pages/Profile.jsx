@@ -118,14 +118,16 @@ export default function Profile({ currentLang, setCurrentLang }) {
       if (!currentUser) return;
       setIsScheduleLoading(true);
       try {
-        const packSnap = await getDocs(
-          query(
-            collection(db, "course_settings"),
-            where("hasPack", "==", true),
-          ),
-        );
+        const packSnap = await getDocs(collection(db, "course_settings"));
         setPackCourses(
-          packSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+          packSnap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .filter(
+              (c) =>
+                c.isVisible !== false &&
+                ((c.hasPack && c.packs?.length > 0) ||
+                  parseFloat(c.priceSingle || 0) > 0),
+            ),
         );
 
         const today = new Date().toISOString().split("T")[0];
