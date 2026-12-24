@@ -201,8 +201,7 @@ export default function Pottery({ currentLang, setCurrentLang }) {
                 intro needed.
               </div>
               <div>
-                New to the wheel? First complete the mandatory general pottery
-                studio intro, then attend the dedicated pottery wheel intro
+                New to the wheel? Attend the dedicated pottery wheel intro
                 session before booking open slots.
               </div>
               <div>
@@ -299,9 +298,8 @@ export default function Pottery({ currentLang, setCurrentLang }) {
                 Drehscheiben-Einführung.
               </div>
               <div>
-                Neu an der Drehscheibe? Besuche zuerst den obligatorischen
-                Werkstatt-Einführungskurs und absolviere anschliessend die
-                Einführung für die Drehscheibe.
+                Neu an der Drehscheibe? Besuche die Einführung für die
+                Drehscheibe bevor du Slots buchst.
               </div>
               <div>
                 <strong>Bitte beachte:</strong> Die Einführung dient
